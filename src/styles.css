@@ -978,6 +978,15 @@ button {
   grid-template-columns: 44px minmax(520px, 1fr) 44px;
 }
 
+/* Editor-only controls must never leak over the full chat workspace when it is
+   opened while a Markdown selection is still active. */
+.app-shell.chat-expanded .canvas-toolbar,
+.app-shell.chat-expanded .floating-format-toolbar,
+.app-shell.chat-expanded .selection-context-menu,
+.app-shell.chat-expanded .link-popover {
+  display: none;
+}
+
 .left-rail {
   background: var(--canvas-oat);
   border-right: 1px solid var(--line-ink);

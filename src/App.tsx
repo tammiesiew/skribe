@@ -3131,9 +3131,9 @@ function useSkribeController() {
   }
 
   function selectChatMessageText(draft: ChatSelectionDraft) {
+    clearEditorInteractionState();
     setChatSelectionDraft(draft);
     setSelectionDraft(null);
-    setPendingSelectionDraft(null);
     setNewComment("");
     setNewThreadAgentConfig(mergeAgentTurnConfig(stateRef.current?.review.chatAgentConfig));
     setActiveThreadId(null);
@@ -3148,6 +3148,8 @@ function useSkribeController() {
   }
 
   function expandChat() {
+    clearEditorInteractionState();
+    setSelectionDraft(null);
     setPanelMode("chat");
     setIsChatExpanded(true);
     if (isRightPanelCollapsed) updatePanelState({ rightCollapsed: false });
