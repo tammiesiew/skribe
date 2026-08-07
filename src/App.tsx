@@ -25,7 +25,9 @@ import {
   Link as LinkIcon,
   List,
   ListOrdered,
+  Maximize2,
   MessageSquare,
+  Minimize2,
   Minus,
   Pilcrow,
   Plus,
@@ -158,15 +160,21 @@ import {
 import { FirstRunAgentDialog } from "./FirstRunAgentDialog";
 import { ToneSetupDialog } from "./ToneSetupDialog";
 import { stickToBottomIfNear } from "./useStickToBottomScroll";
+import { buildChatSelectionDraft, chatThreadRanges } from "./chatThreads";
 import type {
   AgentSession,
   AgentRuntimeConfig,
+  AgentRuntimeEffort,
+  AgentRuntimeModel,
+  AgentTurnConfig,
   AgentSkill,
   AgentSkillSelection,
   AgentUsage,
+  Anchor,
   AppSettings,
   Author,
   ChatMessage,
+  ChatSelectionDraft,
   ContextLedgerEvent,
   ContextLedgerEventType,
   DiffViewMode,
@@ -406,6 +414,17 @@ const defaultAppSettings: AppSettings = {
 
 const emptyThreads: ReviewThread[] = [];
 const emptyProposals: DocumentProposal[] = [];
+const defaultAgentTurnConfig: AgentTurnConfig = { model: "auto", effort: "auto" };
+
+function mergeAgentTurnConfig(
+  current?: Partial<AgentTurnConfig> | null,
+  patch?: Partial<AgentTurnConfig>
+): AgentTurnConfig {
+  return {
+    model: patch?.model ?? current?.model ?? "auto",
+    effort: patch?.effort ?? current?.effort ?? "auto"
+  };
+}
 
 function mergeAppSettings(settings?: Partial<AppSettings> | null): AppSettings {
   const userName = typeof settings?.userName === "string" ? settings.userName.slice(0, 120) : defaultAppSettings.userName;
@@ -995,6 +1014,7 @@ function useSkribeController() {
     isAgentModelMenuOpen,
     saveState,
     panelMode,
+    isChatExpanded,
     activeThreadId,
     activeBlockId,
     isLeftRailCollapsed,
@@ -1003,7 +1023,9 @@ function useSkribeController() {
     isRevisionHistoryOpen,
     selectionDraft,
     pendingSelectionDraft,
+    chatSelectionDraft,
     newComment,
+    newThreadAgentConfig,
     replyDrafts,
     newThreadSkillIds,
     threadSkillIds,
@@ -1032,6 +1054,7 @@ function useSkribeController() {
     setIsAgentModelMenuOpen,
     setSaveState,
     setPanelMode,
+    setIsChatExpanded,
     setActiveThreadId,
     setActiveBlockId,
     setIsLeftRailCollapsed,
@@ -1040,7 +1063,9 @@ function useSkribeController() {
     setIsRevisionHistoryOpen,
     setSelectionDraft,
     setPendingSelectionDraft,
+    setChatSelectionDraft,
     setNewComment,
+    setNewThreadAgentConfig,
     setReplyDrafts,
     setNewThreadSkillIds,
     setThreadSkillIds,
@@ -1265,6 +1290,8 @@ function useSkribeController() {
         setActiveBlockId(null);
         setSelectionDraft(null);
         setPendingSelectionDraft(null);
+        setChatSelectionDraft(null);
+        setIsChatExpanded(false);
         setFloatingToolbar(null);
         setSelectionContextMenu(null);
         setLinkPopover(null);
@@ -1297,8 +1324,10 @@ function useSkribeController() {
       setActiveThreadId,
       setAgentRuntimeConfig,
       setBlockResetKeys,
+      setChatSelectionDraft,
       setDocumentState,
       setFloatingToolbar,
+      setIsChatExpanded,
       setLinkPopover,
       setPendingSelectionDraft,
       setReplyDrafts,
@@ -1340,10 +1369,22 @@ function useSkribeController() {
   const outline = useMemo(() => extractOutline(documentState?.markdown ?? ""), [documentState?.markdown]);
   const words = useMemo(() => wordCount(documentState?.markdown ?? ""), [documentState?.markdown]);
   const threads = documentState?.review.threads ?? emptyThreads;
+  const documentThreads = useMemo(
+    () => threads.filter((thread) => thread.anchor.kind !== "chat-message-range"),
+    [threads]
+  );
+  const chatThreads = useMemo(
+    () => threads.filter((thread) => thread.anchor.kind === "chat-message-range"),
+    [threads]
+  );
   const showResolvedThreads = appSettings.showResolvedThreads;
   const visibleThreads = useMemo(
-    () => (showResolvedThreads ? threads : threads.filter((thread) => thread.status !== "resolved")),
-    [showResolvedThreads, threads]
+    () => (showResolvedThreads ? documentThreads : documentThreads.filter((thread) => thread.status !== "resolved")),
+    [documentThreads, showResolvedThreads]
+  );
+  const visibleChatThreads = useMemo(
+    () => (showResolvedThreads ? chatThreads : chatThreads.filter((thread) => thread.status !== "resolved")),
+    [chatThreads, showResolvedThreads]
   );
   const proposals = documentState?.review.proposals ?? emptyProposals;
   const reviewableProposals = useMemo(
@@ -1363,8 +1404,11 @@ function useSkribeController() {
   }, [documentState, reviewableProposals]);
   const contextLedger = documentState?.review.contextLedger ?? [];
   const activeThread = visibleThreads.find((thread) => thread.id === activeThreadId) ?? visibleThreads[0] ?? null;
+  const activeChatThread =
+    visibleChatThreads.find((thread) => thread.id === activeThreadId) ?? visibleChatThreads[0] ?? null;
   const openThreadCount = openThreads(threads).length;
-  const resolvedThreadCount = threads.filter((thread) => thread.status === "resolved").length;
+  const resolvedThreadCount = documentThreads.filter((thread) => thread.status === "resolved").length;
+  const resolvedChatThreadCount = chatThreads.filter((thread) => thread.status === "resolved").length;
   async function persistSettings(nextSettings: AppSettings, options: { closeDialog?: boolean } = {}) {
     const normalizedSettings = mergeAppSettings(nextSettings);
     setAppSettings(normalizedSettings);
@@ -1849,7 +1893,7 @@ function useSkribeController() {
     const body = latestHumanMessage
       ? `Reply to this anchored thread. Human note: ${latestHumanMessage}`
       : `Reply to this anchored thread about: ${thread.anchor.exact}`;
-    triggerAgent("thread", body, current, threadId);
+    triggerAgent("thread", body, current, threadId, [], thread.agentConfig);
   }
 
   function updateFloatingToolbarPosition() {
@@ -2097,6 +2141,7 @@ function useSkribeController() {
     if (drag?.isSelecting) {
       customSelectionActiveRef.current = false;
       setPendingSelectionDraft(null);
+      setNewThreadAgentConfig(defaultAgentTurnConfig);
     }
     if (!drag) return;
 
@@ -2112,10 +2157,11 @@ function useSkribeController() {
     body: string,
     nextState: DocumentState | null,
     threadId?: string | null,
-    skills: AgentSkillSelection[] = []
+    skills: AgentSkillSelection[] = [],
+    agentConfig?: AgentTurnConfig
   ) {
     if (!nextState) return;
-    sendAgentMessage({ source, body, threadId, document: nextState, skills })
+    sendAgentMessage({ source, body, threadId, document: nextState, skills, agentConfig })
       .then((remote) => {
         const previous = stateRef.current;
         stateRef.current = remote;
@@ -2211,7 +2257,21 @@ function useSkribeController() {
   }
 
   function activateThread(threadId: string, options: { scroll?: boolean; openPanel?: boolean } = {}) {
+    const thread = stateRef.current?.review.threads.find((item) => item.id === threadId);
     setActiveThreadId(threadId);
+    if (thread?.anchor.kind === "chat-message-range") {
+      setPanelMode("chat");
+      setIsChatExpanded(true);
+      if (options.scroll) {
+        window.requestAnimationFrame(() => {
+          document.querySelector<HTMLElement>(`[data-chat-thread-id="${threadId}"]`)?.scrollIntoView({
+            block: "center",
+            behavior: "smooth"
+          });
+        });
+      }
+      return;
+    }
     if (options.openPanel) setPanelMode("threads");
     if (options.scroll) {
       window.requestAnimationFrame(() => {
@@ -2225,6 +2285,7 @@ function useSkribeController() {
     if (pendingSelectionDraft) {
       setSelectionDraft(pendingSelectionDraft);
       setPendingSelectionDraft(null);
+      setNewThreadAgentConfig(defaultAgentTurnConfig);
       customSelectionActiveRef.current = false;
       setPanelMode("threads");
       setFloatingToolbar(null);
@@ -2244,6 +2305,7 @@ function useSkribeController() {
     const markdown = markdownForSelection();
     const nextSelection = buildSelectionFromCanvasRange(markdown, range, blocksForMarkdown(markdown)) ?? buildSelection(markdown, selectedText);
     setSelectionDraft(nextSelection);
+    setNewThreadAgentConfig(defaultAgentTurnConfig);
     setPanelMode("threads");
     setFloatingToolbar(null);
   }
@@ -2634,15 +2696,15 @@ function useSkribeController() {
     }
   }
 
-  function addThread() {
+  function createAnchoredThread(anchor: Anchor) {
     const prepared = prepareAgentTurnDraft(newComment, newThreadSkillIds, agentSkills);
-    if (!selectionDraft || !prepared.body) return;
+    if (!prepared.body) return;
 
     const createdAt = nowIso();
     const thread: ReviewThread = {
       id: makeId("thread"),
       status: "open",
-      anchor: selectionDraft,
+      anchor,
       messages: [
         {
           id: makeId("msg"),
@@ -2653,18 +2715,20 @@ function useSkribeController() {
         }
       ],
       suggestions: [],
+      agentConfig: newThreadAgentConfig,
       createdAt,
       updatedAt: createdAt
     };
     const ledgerEvent = createLedgerEvent({
       type: "thread_created",
       actor: "human",
-      summary: `Created anchored thread on "${selectionDraft.exact}" with note: ${prepared.summary}`,
+      summary: `Created anchored thread on "${anchor.exact}" with note: ${prepared.summary}`,
       createdAt,
       threadId: thread.id,
       metadata: {
-        anchorStart: selectionDraft.start,
-        anchorEnd: selectionDraft.end
+        anchorStart: anchor.start,
+        anchorEnd: anchor.end,
+        ...(anchor.kind === "chat-message-range" ? { chatMessageId: anchor.messageId } : {})
       }
     });
 
@@ -2679,17 +2743,27 @@ function useSkribeController() {
       }
     }));
     if (appSettings.autoReplyToComments) {
-      triggerAgent("thread", prepared.body, nextState, thread.id, prepared.skills);
+      triggerAgent("thread", prepared.body, nextState, thread.id, prepared.skills, thread.agentConfig);
     }
 
     setActiveThreadId(thread.id);
     setSelectionDraft(null);
     setPendingSelectionDraft(null);
+    setChatSelectionDraft(null);
     setNewComment("");
     setNewThreadSkillIds(appSettings.defaultSkills);
+    setNewThreadAgentConfig({ model: "auto", effort: "auto" });
     selectionRangeRef.current = null;
     setFloatingToolbar(null);
     window.getSelection()?.removeAllRanges();
+  }
+
+  function addThread() {
+    if (selectionDraft) createAnchoredThread(selectionDraft);
+  }
+
+  function addChatThread() {
+    if (chatSelectionDraft) createAnchoredThread(chatSelectionDraft);
   }
 
   function addThreadMessage(threadId: string) {
@@ -2733,7 +2807,8 @@ function useSkribeController() {
         }
       };
     });
-    triggerAgent("thread", prepared.body, nextState, threadId, prepared.skills);
+    const threadAgentConfig = nextState?.review.threads.find((thread) => thread.id === threadId)?.agentConfig;
+    triggerAgent("thread", prepared.body, nextState, threadId, prepared.skills, threadAgentConfig);
 
     setReplyDrafts((drafts) => ({ ...drafts, [threadId]: "" }));
     setThreadSkillIds((drafts) => ({ ...drafts, [threadId]: appSettings.defaultSkills }));
@@ -2939,7 +3014,7 @@ function useSkribeController() {
       }
     }));
 
-    triggerAgent("chat", messageBody, nextState);
+    triggerAgent("chat", messageBody, nextState, undefined, [], nextState?.review.chatAgentConfig);
   }
 
   function requestProposalRewrite(proposalId: string) {
@@ -2979,7 +3054,7 @@ function useSkribeController() {
       }
     }));
 
-    triggerAgent("chat", messageBody, nextState);
+    triggerAgent("chat", messageBody, nextState, undefined, [], nextState?.review.chatAgentConfig);
   }
 
   function addChatMessage() {
@@ -3011,7 +3086,7 @@ function useSkribeController() {
         updatedAt: createdAt
       }
     }));
-    triggerAgent("chat", prepared.body, nextState, undefined, prepared.skills);
+    triggerAgent("chat", prepared.body, nextState, undefined, prepared.skills, nextState?.review.chatAgentConfig);
 
     setChatDraft("");
     setChatSkillIds(appSettings.defaultSkills);
@@ -3027,6 +3102,61 @@ function useSkribeController() {
       ...state,
       review: { ...state.review, chat: [], updatedAt: nowIso() }
     }));
+  }
+
+  function updateChatAgentConfig(patch: Partial<AgentTurnConfig>) {
+    commit((state) => ({
+      ...state,
+      review: {
+        ...state.review,
+        chatAgentConfig: mergeAgentTurnConfig(state.review.chatAgentConfig, patch),
+        updatedAt: nowIso()
+      }
+    }));
+  }
+
+  function updateThreadAgentConfig(threadId: string, patch: Partial<AgentTurnConfig>) {
+    commit((state) => ({
+      ...state,
+      review: {
+        ...state.review,
+        threads: state.review.threads.map((thread) =>
+          thread.id === threadId
+            ? { ...thread, agentConfig: mergeAgentTurnConfig(thread.agentConfig, patch), updatedAt: nowIso() }
+            : thread
+        ),
+        updatedAt: nowIso()
+      }
+    }));
+  }
+
+  function selectChatMessageText(draft: ChatSelectionDraft) {
+    setChatSelectionDraft(draft);
+    setSelectionDraft(null);
+    setPendingSelectionDraft(null);
+    setNewComment("");
+    setNewThreadAgentConfig(mergeAgentTurnConfig(stateRef.current?.review.chatAgentConfig));
+    setActiveThreadId(null);
+    setPanelMode("chat");
+    setIsChatExpanded(true);
+    if (isRightPanelCollapsed) updatePanelState({ rightCollapsed: false });
+  }
+
+  function clearChatMessageSelection() {
+    setChatSelectionDraft(null);
+    window.getSelection()?.removeAllRanges();
+  }
+
+  function expandChat() {
+    setPanelMode("chat");
+    setIsChatExpanded(true);
+    if (isRightPanelCollapsed) updatePanelState({ rightCollapsed: false });
+  }
+
+  function collapseChat() {
+    setIsChatExpanded(false);
+    setChatSelectionDraft(null);
+    window.getSelection()?.removeAllRanges();
   }
 
   function updateCanvasBlock(blockId: string, html: string) {
@@ -4362,6 +4492,7 @@ function useSkribeController() {
     isAgentModelMenuOpen,
     saveState,
     panelMode,
+    isChatExpanded,
     activeThreadId,
     activeBlockId,
     isLeftRailCollapsed,
@@ -4370,7 +4501,9 @@ function useSkribeController() {
     isRevisionHistoryOpen,
     selectionDraft,
     pendingSelectionDraft,
+    chatSelectionDraft,
     newComment,
+    newThreadAgentConfig,
     replyDrafts,
     newThreadSkillIds,
     threadSkillIds,
@@ -4401,10 +4534,13 @@ function useSkribeController() {
     setIsRightPanelCollapsed,
     setIsRevisionHistoryOpen,
     setPanelMode,
+    setIsChatExpanded,
     setNewComment,
+    setNewThreadAgentConfig,
     setNewThreadSkillIds,
     setSelectionDraft,
     setPendingSelectionDraft,
+    setChatSelectionDraft,
     setFloatingToolbar,
     setReplyDrafts,
     setThreadSkillIds,
@@ -4417,15 +4553,20 @@ function useSkribeController() {
     outline,
     words,
     threads,
+    documentThreads,
+    chatThreads,
     showResolvedThreads,
     visibleThreads,
+    visibleChatThreads,
     proposals,
     reviewableProposals,
     activeInlineProposal,
     contextLedger,
     activeThread,
+    activeChatThread,
     openThreadCount,
     resolvedThreadCount,
+    resolvedChatThreadCount,
     editorLanguage,
     configuredRuntime,
     resolvedRuntime,
@@ -4500,12 +4641,19 @@ function useSkribeController() {
     requestProposalRevision,
     notifyTableImageExported,
     addThread,
+    addChatThread,
     addThreadMessage,
     requestThreadAgentReply,
     updateThreadStatus,
     updateSuggestionStatus,
     addChatMessage,
     clearChat,
+    updateChatAgentConfig,
+    updateThreadAgentConfig,
+    selectChatMessageText,
+    clearChatMessageSelection,
+    expandChat,
+    collapseChat,
     applyLink,
     copyActiveSelectionToClipboard,
     cutActiveSelectionToClipboard,
@@ -4559,9 +4707,11 @@ function SkribeShell() {
     documentState,
     editorLanguage,
     isFlowMode,
+    isChatExpanded,
     isLeftRailCollapsed,
     isRightPanelCollapsed,
     lastCopied,
+    collapseChat,
     setIsFlowMode
   } = useSkribeControllerContext();
 
@@ -4576,13 +4726,24 @@ function SkribeShell() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isFlowMode, setIsFlowMode]);
 
+  useEffect(() => {
+    if (!isChatExpanded || isFlowMode) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      collapseChat();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [collapseChat, isChatExpanded, isFlowMode]);
+
   if (!documentState) return <SkribeLoadingScreen />;
 
   return (
     <main
       className={`app-shell ${isFlowMode ? "flow-mode" : ""} ${isLeftRailCollapsed ? "left-collapsed" : ""} ${
         isRightPanelCollapsed ? "right-collapsed" : ""
-      } ${appSettings.showStatusBar ? "" : "no-status-bar"}`}
+      } ${isChatExpanded ? "chat-expanded" : ""} ${appSettings.showStatusBar ? "" : "no-status-bar"}`}
       data-theme={appSettings.theme}
       data-document-font={appSettings.documentFont}
       lang={editorLanguage}
@@ -4616,6 +4777,7 @@ function StatusBar() {
   const { documentState, agentSession, selectedRuntimeLabel, selectedModelLabel, agentStatusLabel } =
     useSkribeControllerContext();
   if (!documentState) return null;
+
   const words = documentState.markdown.split(/\s+/).filter(Boolean).length;
   return (
     <footer className="status-bar">
@@ -5008,6 +5170,7 @@ function CenterPane() {
     documentState,
     editorLanguage,
     isFlowMode,
+    isChatExpanded,
     pendingSelectionDraft,
     reviewableProposals,
     selectionDraft,
@@ -5045,6 +5208,8 @@ function CenterPane() {
   } = useSkribeControllerContext();
 
   if (!documentState) return null;
+
+  if (isChatExpanded && !isFlowMode) return <ExpandedChatPane />;
 
   return (
     <section className="center-pane">
@@ -5189,8 +5354,91 @@ function CanvasToolbar() {
   );
 }
 
+function ExpandedChatPane() {
+  const {
+    activeThreadId,
+    agentRuntimeUnavailable,
+    agentSession,
+    agentSkills,
+    appSettings,
+    chatDraft,
+    chatSelectionDraft,
+    chatSkillIds,
+    chatThreads,
+    contextLedger,
+    documentState,
+    effortControlVisible,
+    effortOptions,
+    modelControlDisabled,
+    modelOptions,
+    proposals,
+    activateThread,
+    addChatMessage,
+    clearChat,
+    collapseChat,
+    requestProposalRevision,
+    selectChatMessageText,
+    setChatDraft,
+    setChatSkillIds,
+    updateChatAgentConfig,
+    updateProposalChangeDecision,
+    updateProposalStatus
+  } = useSkribeControllerContext();
+  if (!documentState) return null;
+
+  return (
+    <section className="center-pane expanded-chat-pane">
+      <header className="expanded-chat-header">
+        <div>
+          <Sparkles size={16} />
+          <span>
+            <strong>Chat workspace</strong>
+            <small>Highlight any AI response to branch into a thread.</small>
+          </span>
+        </div>
+        <button type="button" className="secondary-button small" onClick={collapseChat}>
+          <Minimize2 size={14} /> Back to editor
+        </button>
+      </header>
+      <ChatPanel
+        expanded
+        messages={documentState.review.chat}
+        proposals={proposals}
+        contextLedger={contextLedger}
+        agentSession={agentSession}
+        chatDraft={chatDraft}
+        agentSkills={agentSkills}
+        selectedSkillIds={chatSkillIds}
+        diffViewMode={appSettings.diffViewMode}
+        humanLabel={humanAuthorLabel(appSettings)}
+        agentRuntimeUnavailable={agentRuntimeUnavailable}
+        threads={chatThreads}
+        activeThreadId={activeThreadId}
+        selectionDraft={chatSelectionDraft}
+        agentConfig={mergeAgentTurnConfig(documentState.review.chatAgentConfig)}
+        modelOptions={modelOptions}
+        effortOptions={effortOptions}
+        modelControlDisabled={modelControlDisabled}
+        effortControlVisible={effortControlVisible}
+        onSetChatDraft={setChatDraft}
+        onSetSelectedSkillIds={setChatSkillIds}
+        onSend={addChatMessage}
+        onClearChat={clearChat}
+        onCollapse={collapseChat}
+        onSelectMessageText={selectChatMessageText}
+        onActivateThread={(threadId) => activateThread(threadId, { scroll: true })}
+        onAgentConfigChange={updateChatAgentConfig}
+        onProposalStatus={updateProposalStatus}
+        onProposalChangeDecision={updateProposalChangeDecision}
+        onRequestProposalRevision={requestProposalRevision}
+      />
+    </section>
+  );
+}
+
 function RightPanel() {
   const {
+    activeChatThread,
     activeThread,
     activeThreadId,
     agentRuntimeUnavailable,
@@ -5198,32 +5446,47 @@ function RightPanel() {
     agentSkills,
     appSettings,
     chatDraft,
+    chatSelectionDraft,
     chatSkillIds,
+    chatThreads,
     contextLedger,
     documentState,
+    effortControlVisible,
+    effortOptions,
+    isChatExpanded,
+    modelControlDisabled,
+    modelOptions,
     newComment,
+    newThreadAgentConfig,
     newThreadSkillIds,
     panelMode,
     pendingSelectionDraft,
     proposals,
     replyDrafts,
     resolvedThreadCount,
+    resolvedChatThreadCount,
     selectionDraft,
     showResolvedThreads,
     threadSkillIds,
     visibleThreads,
+    visibleChatThreads,
     activateThread,
     addChatMessage,
     clearChat,
     addThread,
+    addChatThread,
     addThreadMessage,
     persistSettings,
     requestProposalRevision,
     requestThreadAgentReply,
+    clearChatMessageSelection,
+    expandChat,
+    selectChatMessageText,
     setChatDraft,
     setChatSkillIds,
     setFloatingToolbar,
     setNewComment,
+    setNewThreadAgentConfig,
     setNewThreadSkillIds,
     setPanelMode,
     setPendingSelectionDraft,
@@ -5235,6 +5498,8 @@ function RightPanel() {
     updateProposalStatus,
     updateSuggestionStatus,
     updateThreadStatus,
+    updateChatAgentConfig,
+    updateThreadAgentConfig,
     isRightPanelCollapsed,
     selectionRangeRef
   } = useSkribeControllerContext();
@@ -5253,18 +5518,66 @@ function RightPanel() {
         {isRightPanelCollapsed ? <ChevronsLeft size={16} /> : <ChevronsRight size={16} />}
       </button>
       <div className="right-panel-content">
-        <div className="panel-tabs">
-          <button type="button" className={panelMode === "threads" ? "active" : ""} onClick={() => setPanelMode("threads")}>
-            <MessageSquare size={15} />
-            Threads
-          </button>
-          <button type="button" className={panelMode === "chat" ? "active" : ""} onClick={() => setPanelMode("chat")}>
-            <Sparkles size={15} />
-            Chat
-          </button>
-        </div>
+        {isChatExpanded ? (
+          <div className="panel-tabs chat-thread-tabs">
+            <span><MessageSquare size={15} /> Chat threads</span>
+            <strong>{chatThreads.length}</strong>
+          </div>
+        ) : (
+          <div className="panel-tabs">
+            <button type="button" className={panelMode === "threads" ? "active" : ""} onClick={() => setPanelMode("threads")}>
+              <MessageSquare size={15} />
+              Threads
+            </button>
+            <button type="button" className={panelMode === "chat" ? "active" : ""} onClick={() => setPanelMode("chat")}>
+              <Sparkles size={15} />
+              Chat
+            </button>
+          </div>
+        )}
 
-        {panelMode === "threads" ? (
+        {isChatExpanded ? (
+          <ThreadPanel
+            markdown={documentState.markdown}
+            threads={visibleChatThreads}
+            activeThread={activeChatThread}
+            activeThreadId={activeChatThread?.id ?? activeThreadId}
+            selectionDraft={chatSelectionDraft}
+            newComment={newComment}
+            replyDrafts={replyDrafts}
+            agentSkills={agentSkills}
+            newThreadSkillIds={newThreadSkillIds}
+            threadSkillIds={threadSkillIds}
+            defaultSkillIds={appSettings.defaultSkills}
+            humanLabel={humanLabel}
+            agentRuntimeUnavailable={agentRuntimeUnavailable}
+            modelOptions={modelOptions}
+            effortOptions={effortOptions}
+            modelControlDisabled={modelControlDisabled}
+            effortControlVisible={effortControlVisible}
+            newThreadAgentConfig={newThreadAgentConfig}
+            showResolvedThreads={showResolvedThreads}
+            resolvedThreadCount={resolvedChatThreadCount}
+            onSetNewComment={setNewComment}
+            onSetNewThreadSkillIds={setNewThreadSkillIds}
+            onSetNewThreadAgentConfig={setNewThreadAgentConfig}
+            onAddThread={addChatThread}
+            onClearSelection={clearChatMessageSelection}
+            onActivateThread={(threadId) => activateThread(threadId, { scroll: true })}
+            onSetReplyDrafts={setReplyDrafts}
+            onSetThreadSkillIds={setThreadSkillIds}
+            onAddMessage={addThreadMessage}
+            onRequestAgentReply={requestThreadAgentReply}
+            onUpdateThreadAgentConfig={updateThreadAgentConfig}
+            onSetStatus={updateThreadStatus}
+            onSuggestionStatus={updateSuggestionStatus}
+            onToggleResolvedThreads={() =>
+              void persistSettings({ ...appSettings, showResolvedThreads: !appSettings.showResolvedThreads })
+            }
+            agentSession={agentSession}
+            anchorSource="chat"
+          />
+        ) : panelMode === "threads" ? (
           <ThreadPanel
             markdown={documentState.markdown}
             threads={visibleThreads}
@@ -5279,10 +5592,16 @@ function RightPanel() {
             defaultSkillIds={appSettings.defaultSkills}
             humanLabel={humanLabel}
             agentRuntimeUnavailable={agentRuntimeUnavailable}
+            modelOptions={modelOptions}
+            effortOptions={effortOptions}
+            modelControlDisabled={modelControlDisabled}
+            effortControlVisible={effortControlVisible}
+            newThreadAgentConfig={newThreadAgentConfig}
             showResolvedThreads={showResolvedThreads}
             resolvedThreadCount={resolvedThreadCount}
             onSetNewComment={setNewComment}
             onSetNewThreadSkillIds={setNewThreadSkillIds}
+            onSetNewThreadAgentConfig={setNewThreadAgentConfig}
             onAddThread={addThread}
             onClearSelection={() => {
               setSelectionDraft(null);
@@ -5296,6 +5615,7 @@ function RightPanel() {
             onSetThreadSkillIds={setThreadSkillIds}
             onAddMessage={addThreadMessage}
             onRequestAgentReply={requestThreadAgentReply}
+            onUpdateThreadAgentConfig={updateThreadAgentConfig}
             onSetStatus={updateThreadStatus}
             onSuggestionStatus={updateSuggestionStatus}
             onToggleResolvedThreads={() =>
@@ -5305,6 +5625,7 @@ function RightPanel() {
               })
             }
             agentSession={agentSession}
+            anchorSource="document"
           />
         ) : (
           <ChatPanel
@@ -5318,10 +5639,22 @@ function RightPanel() {
             diffViewMode={appSettings.diffViewMode}
             humanLabel={humanLabel}
             agentRuntimeUnavailable={agentRuntimeUnavailable}
+            threads={chatThreads}
+            activeThreadId={activeThreadId}
+            selectionDraft={chatSelectionDraft}
+            agentConfig={mergeAgentTurnConfig(documentState.review.chatAgentConfig)}
+            modelOptions={modelOptions}
+            effortOptions={effortOptions}
+            modelControlDisabled={modelControlDisabled}
+            effortControlVisible={effortControlVisible}
             onSetChatDraft={setChatDraft}
             onSetSelectedSkillIds={setChatSkillIds}
             onSend={addChatMessage}
             onClearChat={clearChat}
+            onExpand={expandChat}
+            onSelectMessageText={selectChatMessageText}
+            onActivateThread={(threadId) => activateThread(threadId, { scroll: true })}
+            onAgentConfigChange={updateChatAgentConfig}
             onProposalStatus={updateProposalStatus}
             onProposalChangeDecision={updateProposalChangeDecision}
             onRequestProposalRevision={requestProposalRevision}
@@ -6862,12 +7195,70 @@ function renderHighlightedText(
   return nodes;
 }
 
+function ConversationAgentControls({
+  label,
+  config,
+  modelOptions,
+  effortOptions,
+  modelDisabled,
+  effortVisible,
+  disabled,
+  onChange
+}: {
+  label: string;
+  config: AgentTurnConfig;
+  modelOptions: AgentRuntimeModel[];
+  effortOptions: AgentRuntimeEffort[];
+  modelDisabled: boolean;
+  effortVisible: boolean;
+  disabled: boolean;
+  onChange: (patch: Partial<AgentTurnConfig>) => void;
+}) {
+  const hasCurrentModel = config.model === "auto" || modelOptions.some((option) => option.id === config.model);
+  return (
+    <div className="conversation-agent-controls" aria-label={`${label} agent settings`}>
+      <span>{label}</span>
+      <label>
+        <span>Model</span>
+        <select
+          value={config.model}
+          onChange={(event) => onChange({ model: event.target.value })}
+          disabled={disabled || modelDisabled}
+          aria-label={`${label} model`}
+        >
+          <option value="auto">Default model</option>
+          {!hasCurrentModel ? <option value={config.model}>{config.model}</option> : null}
+          {modelOptions.map((option) => (
+            <option key={option.id} value={option.id}>{option.label}</option>
+          ))}
+        </select>
+      </label>
+      {effortVisible ? (
+        <label>
+          <span>Effort</span>
+          <select
+            value={config.effort}
+            onChange={(event) => onChange({ effort: event.target.value })}
+            disabled={disabled}
+            aria-label={`${label} effort`}
+          >
+            <option value="auto">Default effort</option>
+            {effortOptions.map((option) => (
+              <option key={option.id} value={option.id}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+    </div>
+  );
+}
+
 interface ThreadPanelProps {
   markdown: string;
   threads: ReviewThread[];
   activeThread: ReviewThread | null;
   activeThreadId: string | null;
-  selectionDraft: SelectionDraft | null;
+  selectionDraft: SelectionDraft | ChatSelectionDraft | null;
   newComment: string;
   replyDrafts: Record<string, string>;
   agentSkills: AgentSkill[];
@@ -6876,10 +7267,16 @@ interface ThreadPanelProps {
   defaultSkillIds: string[];
   humanLabel: string;
   agentRuntimeUnavailable: boolean;
+  modelOptions: AgentRuntimeModel[];
+  effortOptions: AgentRuntimeEffort[];
+  modelControlDisabled: boolean;
+  effortControlVisible: boolean;
+  newThreadAgentConfig: AgentTurnConfig;
   showResolvedThreads: boolean;
   resolvedThreadCount: number;
   onSetNewComment: (value: string) => void;
   onSetNewThreadSkillIds: (value: string[]) => void;
+  onSetNewThreadAgentConfig: (value: AgentTurnConfig) => void;
   onAddThread: () => void;
   onClearSelection: () => void;
   onActivateThread: (threadId: string) => void;
@@ -6887,10 +7284,12 @@ interface ThreadPanelProps {
   onSetThreadSkillIds: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
   onAddMessage: (threadId: string) => void;
   onRequestAgentReply: (threadId: string) => void;
+  onUpdateThreadAgentConfig: (threadId: string, patch: Partial<AgentTurnConfig>) => void;
   onSetStatus: (threadId: string, status: "open" | "resolved") => void;
   onSuggestionStatus: (threadId: string, suggestionId: string, status: "accepted" | "rejected") => void;
   onToggleResolvedThreads: () => void;
   agentSession?: AgentSession;
+  anchorSource: "document" | "chat";
 }
 
 function ThreadPanel(props: ThreadPanelProps) {
@@ -6908,10 +7307,16 @@ function ThreadPanel(props: ThreadPanelProps) {
     defaultSkillIds,
     humanLabel,
     agentRuntimeUnavailable,
+    modelOptions,
+    effortOptions,
+    modelControlDisabled,
+    effortControlVisible,
+    newThreadAgentConfig,
     showResolvedThreads,
     resolvedThreadCount,
     onSetNewComment,
     onSetNewThreadSkillIds,
+    onSetNewThreadAgentConfig,
     onAddThread,
     onClearSelection,
     onActivateThread,
@@ -6919,10 +7324,12 @@ function ThreadPanel(props: ThreadPanelProps) {
     onSetThreadSkillIds,
     onAddMessage,
     onRequestAgentReply,
+    onUpdateThreadAgentConfig,
     onSetStatus,
     onSuggestionStatus,
     onToggleResolvedThreads,
-    agentSession
+    agentSession,
+    anchorSource
   } = props;
   const workingThreadId = agentSession?.activeTurn?.source === "thread" ? agentSession.activeTurn.threadId : null;
   const isAgentWorkingForActiveThread =
@@ -6937,6 +7344,16 @@ function ThreadPanel(props: ThreadPanelProps) {
             New anchored thread
           </div>
           <blockquote>{selectionDraft.exact}</blockquote>
+          <ConversationAgentControls
+            label="New thread"
+            config={newThreadAgentConfig}
+            modelOptions={modelOptions}
+            effortOptions={effortOptions}
+            modelDisabled={modelControlDisabled}
+            effortVisible={effortControlVisible}
+            disabled={Boolean(agentSession && agentSession.status === "running")}
+            onChange={(patch) => onSetNewThreadAgentConfig(mergeAgentTurnConfig(newThreadAgentConfig, patch))}
+          />
           <SkillComposer
             value={newComment}
             onChange={onSetNewComment}
@@ -6981,7 +7398,9 @@ function ThreadPanel(props: ThreadPanelProps) {
           <p className="empty-note">
             {resolvedThreadCount > 0 && !showResolvedThreads
               ? "All resolved threads are hidden."
-              : "Select text in the canvas, then use the comment button in the toolbar."}
+              : anchorSource === "chat"
+                ? "Highlight text in an AI response to start a focused thread."
+                : "Select text in the canvas, then use the comment button in the toolbar."}
           </p>
         ) : (
           threads.map((thread, index) => (
@@ -7033,6 +7452,17 @@ function ThreadPanel(props: ThreadPanelProps) {
             {activeThread.anchor.exact}
           </button>
 
+          <ConversationAgentControls
+            label="This thread"
+            config={mergeAgentTurnConfig(activeThread.agentConfig)}
+            modelOptions={modelOptions}
+            effortOptions={effortOptions}
+            modelDisabled={modelControlDisabled}
+            effortVisible={effortControlVisible}
+            disabled={Boolean(agentSession && agentSession.status === "running")}
+            onChange={(patch) => onUpdateThreadAgentConfig(activeThread.id, patch)}
+          />
+
           <div className="message-stack">
             {activeThread.messages.map((message) => (
               <article
@@ -7062,7 +7492,7 @@ function ThreadPanel(props: ThreadPanelProps) {
             ) : null}
           </div>
 
-          {activeThread.suggestions.length > 0 ? (
+          {anchorSource === "document" && activeThread.suggestions.length > 0 ? (
             <div className="suggestion-stack">
               {activeThread.suggestions.map((suggestion) => (
                 <article key={suggestion.id} className={`suggestion-card is-${suggestion.status}`}>
@@ -7360,6 +7790,43 @@ function InlineProposalChangeCard({
   );
 }
 
+function ChatMessageThreadText({
+  message,
+  threads,
+  activeThreadId,
+  onActivateThread
+}: {
+  message: ChatMessage;
+  threads: ReviewThread[];
+  activeThreadId: string | null;
+  onActivateThread: (threadId: string) => void;
+}) {
+  const text = displayAgentMessageBody(message.body);
+  const ranges = chatThreadRanges(message.id, text, threads);
+  if (ranges.length === 0) return <>{text}</>;
+
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
+  ranges.forEach((range) => {
+    if (range.start > cursor) nodes.push(<span key={`text-${cursor}`}>{text.slice(cursor, range.start)}</span>);
+    nodes.push(
+      <mark
+        key={range.thread.id}
+        className={range.thread.id === activeThreadId ? "chat-thread-anchor is-active" : "chat-thread-anchor"}
+        data-chat-thread-id={range.thread.id}
+        onClick={() => {
+          if (window.getSelection()?.isCollapsed !== false) onActivateThread(range.thread.id);
+        }}
+      >
+        {text.slice(range.start, range.end)}
+      </mark>
+    );
+    cursor = range.end;
+  });
+  if (cursor < text.length) nodes.push(<span key={`text-${cursor}`}>{text.slice(cursor)}</span>);
+  return <>{nodes}</>;
+}
+
 interface ChatPanelProps {
   messages: ChatMessage[];
   proposals: DocumentProposal[];
@@ -7371,10 +7838,24 @@ interface ChatPanelProps {
   diffViewMode: SupportedDiffViewMode;
   humanLabel: string;
   agentRuntimeUnavailable: boolean;
+  threads: ReviewThread[];
+  activeThreadId: string | null;
+  selectionDraft: ChatSelectionDraft | null;
+  agentConfig: AgentTurnConfig;
+  modelOptions: AgentRuntimeModel[];
+  effortOptions: AgentRuntimeEffort[];
+  modelControlDisabled: boolean;
+  effortControlVisible: boolean;
+  expanded?: boolean;
   onSetChatDraft: (value: string) => void;
   onSetSelectedSkillIds: (value: string[]) => void;
   onSend: () => void;
   onClearChat: () => void;
+  onExpand?: () => void;
+  onCollapse?: () => void;
+  onSelectMessageText: (draft: ChatSelectionDraft) => void;
+  onActivateThread: (threadId: string) => void;
+  onAgentConfigChange: (patch: Partial<AgentTurnConfig>) => void;
   onProposalStatus: (proposalId: string, status: "accepted" | "rejected") => void;
   onProposalChangeDecision: (proposalId: string, changeKey: string, decision: ProposalChangeDecision) => void;
   onRequestProposalRevision: (proposalId: string, change: ProposalChangeBlock, instruction: string) => void;
@@ -7391,10 +7872,24 @@ function ChatPanel({
   diffViewMode,
   humanLabel,
   agentRuntimeUnavailable,
+  threads,
+  activeThreadId,
+  selectionDraft,
+  agentConfig,
+  modelOptions,
+  effortOptions,
+  modelControlDisabled,
+  effortControlVisible,
+  expanded = false,
   onSetChatDraft,
   onSetSelectedSkillIds,
   onSend,
   onClearChat,
+  onExpand,
+  onCollapse,
+  onSelectMessageText,
+  onActivateThread,
+  onAgentConfigChange,
   onProposalStatus,
   onProposalChangeDecision,
   onRequestProposalRevision
@@ -7418,9 +7913,42 @@ function ChatPanel({
       event.type === "proposal_change_decision" ||
       event.type === "thread_suggestion_decision"
   ).length;
+  function captureMessageSelection(message: ChatMessage, container: HTMLParagraphElement) {
+    if (message.author !== "agent") return;
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
+    const range = selection.getRangeAt(0);
+    if (!container.contains(range.startContainer) || !container.contains(range.endContainer)) return;
+
+    const before = document.createRange();
+    before.selectNodeContents(container);
+    before.setEnd(range.startContainer, range.startOffset);
+    const start = before.toString().length;
+    const text = displayAgentMessageBody(message.body);
+    const draft = buildChatSelectionDraft({
+      messageId: message.id,
+      messageAuthor: message.author,
+      text,
+      start,
+      end: start + range.toString().length
+    });
+    if (draft) onSelectMessageText(draft);
+  }
   return (
-    <div className="panel-body chat-panel">
+    <div className={`panel-body chat-panel ${expanded ? "is-expanded" : ""}`}>
       <div className="chat-actions">
+        <span className="chat-context-note">Full draft + tone in context</span>
+        {expanded ? (
+          <button type="button" className="chat-clear-button" onClick={onCollapse}>
+            <Minimize2 size={13} />
+            Back to editor
+          </button>
+        ) : (
+          <button type="button" className="chat-clear-button" onClick={onExpand}>
+            <Maximize2 size={13} />
+            Expand chat
+          </button>
+        )}
         <button
           type="button"
           className="chat-clear-button"
@@ -7484,7 +8012,26 @@ function ChatPanel({
                 <strong>{authorLabel(message.author, humanLabel)}</strong>
                 <time>{new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
               </div>
-              {message.body ? <p>{displayAgentMessageBody(message.body)}</p> : null}
+              {message.body ? (
+                <p
+                  className={message.author === "agent" ? "chat-message-threadable" : undefined}
+                  title={message.author === "agent" ? "Highlight text to start a thread" : undefined}
+                  onMouseUp={(event) => captureMessageSelection(message, event.currentTarget)}
+                  onKeyUp={(event) => captureMessageSelection(message, event.currentTarget)}
+                >
+                  <ChatMessageThreadText
+                    message={message}
+                    threads={threads}
+                    activeThreadId={activeThreadId}
+                    onActivateThread={onActivateThread}
+                  />
+                </p>
+              ) : null}
+              {selectionDraft?.messageId === message.id ? (
+                <div className="chat-selection-ready">
+                  <Highlighter size={13} /> Thread on “{selectionDraft.exact}” ready in the sidebar
+                </div>
+              ) : null}
               <MessageSkillChips skills={message.skills} />
               <MessageUsage usage={message.usage} />
             </article>
@@ -7494,6 +8041,16 @@ function ChatPanel({
       </div>
 
       <div className="composer chat-composer">
+        <ConversationAgentControls
+          label="Main chat"
+          config={agentConfig}
+          modelOptions={modelOptions}
+          effortOptions={effortOptions}
+          modelDisabled={modelControlDisabled}
+          effortVisible={effortControlVisible}
+          disabled={agentBusy}
+          onChange={onAgentConfigChange}
+        />
         <SkillComposer
           value={chatDraft}
           onChange={onSetChatDraft}

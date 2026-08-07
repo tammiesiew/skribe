@@ -1,8 +1,10 @@
 import type { Dispatch, SetStateAction } from "react";
 import type {
   AgentRuntimeConfig,
+  AgentTurnConfig,
   AgentSkill,
   AppSettings,
+  ChatSelectionDraft,
   DocumentState,
   RevisionState,
   SelectionDraft
@@ -46,6 +48,7 @@ export interface AppControllerState {
   isAgentModelMenuOpen: boolean;
   saveState: SaveState;
   panelMode: PanelMode;
+  isChatExpanded: boolean;
   activeThreadId: string | null;
   activeBlockId: string | null;
   isLeftRailCollapsed: boolean;
@@ -54,7 +57,9 @@ export interface AppControllerState {
   isRevisionHistoryOpen: boolean;
   selectionDraft: SelectionDraft | null;
   pendingSelectionDraft: SelectionDraft | null;
+  chatSelectionDraft: ChatSelectionDraft | null;
   newComment: string;
+  newThreadAgentConfig: AgentTurnConfig;
   replyDrafts: Record<string, string>;
   newThreadSkillIds: string[];
   threadSkillIds: Record<string, string[]>;
@@ -91,6 +96,7 @@ export function createAppControllerState(defaultSettings: AppSettings): AppContr
     isAgentModelMenuOpen: false,
     saveState: "loading",
     panelMode: "threads",
+    isChatExpanded: false,
     activeThreadId: null,
     activeBlockId: null,
     isLeftRailCollapsed: false,
@@ -99,7 +105,9 @@ export function createAppControllerState(defaultSettings: AppSettings): AppContr
     isRevisionHistoryOpen: false,
     selectionDraft: null,
     pendingSelectionDraft: null,
+    chatSelectionDraft: null,
     newComment: "",
+    newThreadAgentConfig: { model: "auto", effort: "auto" },
     replyDrafts: {},
     newThreadSkillIds: [],
     threadSkillIds: {},
@@ -161,6 +169,7 @@ export function createAppControllerSetters(dispatch: Dispatch<AppControllerActio
     setIsAgentModelMenuOpen: controllerSetter(dispatch, "isAgentModelMenuOpen"),
     setSaveState: controllerSetter(dispatch, "saveState"),
     setPanelMode: controllerSetter(dispatch, "panelMode"),
+    setIsChatExpanded: controllerSetter(dispatch, "isChatExpanded"),
     setActiveThreadId: controllerSetter(dispatch, "activeThreadId"),
     setActiveBlockId: controllerSetter(dispatch, "activeBlockId"),
     setIsLeftRailCollapsed: controllerSetter(dispatch, "isLeftRailCollapsed"),
@@ -169,7 +178,9 @@ export function createAppControllerSetters(dispatch: Dispatch<AppControllerActio
     setIsRevisionHistoryOpen: controllerSetter(dispatch, "isRevisionHistoryOpen"),
     setSelectionDraft: controllerSetter(dispatch, "selectionDraft"),
     setPendingSelectionDraft: controllerSetter(dispatch, "pendingSelectionDraft"),
+    setChatSelectionDraft: controllerSetter(dispatch, "chatSelectionDraft"),
     setNewComment: controllerSetter(dispatch, "newComment"),
+    setNewThreadAgentConfig: controllerSetter(dispatch, "newThreadAgentConfig"),
     setReplyDrafts: controllerSetter(dispatch, "replyDrafts"),
     setNewThreadSkillIds: controllerSetter(dispatch, "newThreadSkillIds"),
     setThreadSkillIds: controllerSetter(dispatch, "threadSkillIds"),

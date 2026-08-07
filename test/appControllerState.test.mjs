@@ -38,6 +38,9 @@ test("app controller state initializes editor, settings, and panel defaults", ()
   assert.equal(state.saveState, "loading");
   assert.equal(state.settingsSaveState, "saved");
   assert.equal(state.panelMode, "threads");
+  assert.equal(state.isChatExpanded, false);
+  assert.equal(state.chatSelectionDraft, null);
+  assert.deepEqual(state.newThreadAgentConfig, { model: "auto", effort: "auto" });
   assert.deepEqual(state.revisionState, { revisions: [], currentRevisionId: null });
   assert.deepEqual(state.replyDrafts, {});
   assert.deepEqual(state.blockResetKeys, {});

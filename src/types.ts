@@ -37,13 +37,31 @@ export type ContextLedgerEventType =
   | "document_revision_restored"
   | "agent_reply";
 
-export interface Anchor {
+export interface MarkdownAnchor {
   kind?: "markdown-range";
   exact: string;
   prefix: string;
   suffix: string;
   start: number;
   end: number;
+}
+
+export interface ChatMessageAnchor {
+  kind: "chat-message-range";
+  messageId: string;
+  messageAuthor: Author;
+  exact: string;
+  prefix: string;
+  suffix: string;
+  start: number;
+  end: number;
+}
+
+export type Anchor = MarkdownAnchor | ChatMessageAnchor;
+
+export interface AgentTurnConfig {
+  model: string;
+  effort: string;
 }
 
 export interface AgentUsage {
@@ -80,6 +98,7 @@ export interface ReviewThread {
   anchor: Anchor;
   messages: ThreadMessage[];
   suggestions: Suggestion[];
+  agentConfig?: AgentTurnConfig;
   createdAt: string;
   updatedAt: string;
 }
@@ -199,6 +218,7 @@ export interface ReviewState {
   settings: ReviewSettings;
   threads: ReviewThread[];
   chat: ChatMessage[];
+  chatAgentConfig?: AgentTurnConfig;
   proposals: DocumentProposal[];
   contextLedger: ContextLedgerEvent[];
   updatedAt: string;
@@ -274,6 +294,8 @@ export interface SelectionDraft {
   end: number;
 }
 
+export type ChatSelectionDraft = ChatMessageAnchor;
+
 export interface AgentSkill {
   id: string;
   name: string;
@@ -335,4 +357,5 @@ export interface AgentMessageRequest {
   threadId?: string | null;
   document: DocumentState;
   skills?: AgentSkillSelection[];
+  agentConfig?: AgentTurnConfig;
 }

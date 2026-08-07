@@ -10,7 +10,7 @@ Writers and technical operators who draft Markdown with an AI partner while keep
 
 ## Product Purpose
 
-Skribe is a local-only Markdown writing and review workbench. It separates clean document content from review state so users can work quickly in an editable canvas while preserving comments, chat, suggestions, diffs, agent context, and revision history.
+Skribe is a local-only Markdown writing and review workbench. It separates clean document content from review state so users can work quickly in an editable canvas while preserving comments, expandable chat, chat-response threads, per-conversation agent settings, suggestions, diffs, agent context, and revision history.
 
 ## Brand Personality
 

@@ -23,7 +23,9 @@ Skribe is built around the document:
 - **Editable rendered Markdown canvas** with headings, links, images, lists, quotes, code, GFM tables, copy/paste, and keyboard shortcuts.
 - **Flow mode** for distraction-free drafting with the app chrome, sidebars, toolbar, threads, chat, and agent UI hidden.
 - **Anchored comment threads** for paragraph-level or selection-level review.
-- **Document chat** for broader passes, structural edits, and agent collaboration.
+- **Expandable document chat** for broader passes, structural edits, and agent collaboration in the main canvas.
+- **Chat-response threads** that branch from highlighted AI text without losing the surrounding draft or conversation.
+- **Per-conversation model and effort controls** for the main chat and each document or chat-response thread.
 - **Agent skills** for reusable writing passes such as voice, humanising, copyediting, newsletter review, or any local skill your CLI runtime already knows about.
 - **Reviewable diffs** in split or unified view, so agent edits can be accepted, declined, or revised before they touch the draft.
 - **Per-document context memory** so previous comments, decisions, accepted changes, and revision requests stay available to the agent.
@@ -37,10 +39,11 @@ Skribe has two agent conversation surfaces because they serve different editoria
 
 | Surface | Use it for | What the agent sees |
 | --- | --- | --- |
-| **Threads** | Anchored comments on selected text, paragraph-level rewrites, local clarification, and focused suggestions. | The selected passage, the thread history, relevant document context, and previous decisions. |
-| **Chat** | Article-level discussion, broad review passes, structural edits, skill-driven rewrites, and document-level diffs. | The wider document, chat history, context memory, open proposals, thread decisions, and selected skills. |
+| **Document threads** | Anchored comments on selected draft text, paragraph-level rewrites, local clarification, and focused suggestions. | The selected passage, the thread history, the current Markdown, tone profile, and previous decisions. |
+| **Chat** | Article-level discussion, broad review passes, structural edits, skill-driven rewrites, and document-level diffs. It can expand into the main canvas. | The current Markdown, tone profile, chat history, context memory, open proposals, thread decisions, and selected skills. |
+| **Chat-response threads** | Focused follow-ups branched from highlighted text in an AI response. | The highlighted response text, its thread history, the surrounding chat, the current Markdown, tone profile, and previous decisions. |
 
-Use Threads when the question belongs to a specific passage. Use Chat when the question belongs to the whole draft.
+Use a document thread when the question belongs to a passage in the draft, Chat when it belongs to the whole draft, and a chat-response thread when one part of the AI's answer deserves its own branch. The main chat and every thread can choose their own model and effort level while inheriting the configured runtime by default.
 
 ## Skills
 
@@ -105,7 +108,7 @@ Anchor comments to highlighted passages, discuss the local edit, and review focu
 
 ### Chat
 
-Use chat for article-level discussion, skill-driven passes, and reviewable document diffs.
+Use chat for article-level discussion, skill-driven passes, and reviewable document diffs. Expand it into the main canvas, then highlight any AI response text to open a focused thread in the right rail.
 
 ![Skribe chat](docs/screenshots/chat.png)
 

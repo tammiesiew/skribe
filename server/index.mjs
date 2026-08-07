@@ -89,6 +89,10 @@ const defaultReview = {
   },
   threads: [],
   chat: [],
+  chatAgentConfig: {
+    model: "auto",
+    effort: "auto"
+  },
   proposals: [],
   contextLedger: [],
   updatedAt: new Date().toISOString()
@@ -1584,7 +1588,7 @@ async function validateAgentConfiguration({ configuredRuntime, configuredModel, 
   return { runtimes, selectedRuntime, selectedStatus };
 }
 
-async function resolveAgentRuntimeSelection(session) {
+async function resolveAgentRuntimeSelection(session, agentConfig = null) {
   const configuredRuntime = sessionConfiguredRuntime(session);
   const statuses = await detectAgentRuntimes();
   const byId = new Map(statuses.map((status) => [status.id, status]));
@@ -1602,11 +1606,12 @@ async function resolveAgentRuntimeSelection(session) {
     throw new Error(`${status.label || runtimeId} is not available. ${status.notes?.[0] || "Check the CLI installation."}`);
   }
 
-  const model = selectedModelForSession(session);
+  const normalizedTurnConfig = normalizeAgentTurnConfig(agentConfig);
+  const model = normalizedTurnConfig.model === "auto" ? selectedModelForSession(session) : normalizedTurnConfig.model;
   if (model && !status.supportsManualModel) {
     throw new Error(`${status.label || runtimeId} does not support model selection.`);
   }
-  const effort = selectedEffortForSession(session);
+  const effort = normalizedTurnConfig.effort === "auto" ? selectedEffortForSession(session) : normalizedTurnConfig.effort;
   if (effort && !status.supportsEffort) {
     throw new Error(`${status.label || runtimeId} does not support effort selection.`);
   }
@@ -1621,7 +1626,8 @@ async function resolveAgentRuntimeSelection(session) {
     configuredModel: sessionConfiguredModel(session),
     model,
     configuredEffort: sessionConfiguredEffort(session),
-    effort
+    effort,
+    turnConfig: normalizedTurnConfig
   };
 }
 
@@ -1733,6 +1739,14 @@ async function flushPendingCheckpoint() {
   await checkpoint();
 }
 
+function normalizeAgentTurnConfig(value) {
+  const source = value && typeof value === "object" ? value : {};
+  return {
+    model: normalizeConfiguredModel(source.model),
+    effort: normalizeConfiguredEffort(source.effort)
+  };
+}
+
 function normalizeReview(review) {
   const requestedLanguage = review?.settings?.editorLanguage;
   const editorLanguage =
@@ -1746,8 +1760,14 @@ function normalizeReview(review) {
       ...(review?.settings && typeof review.settings === "object" ? review.settings : {}),
       editorLanguage
     },
-    threads: Array.isArray(review?.threads) ? review.threads : [],
+    threads: Array.isArray(review?.threads)
+      ? review.threads.map((thread) => ({
+          ...thread,
+          agentConfig: normalizeAgentTurnConfig(thread?.agentConfig)
+        }))
+      : [],
     chat: Array.isArray(review?.chat) ? review.chat : [],
+    chatAgentConfig: normalizeAgentTurnConfig(review?.chatAgentConfig),
     proposals: Array.isArray(review?.proposals) ? review.proposals : [],
     contextLedger: Array.isArray(review?.contextLedger) ? review.contextLedger : []
   };
@@ -2930,7 +2950,8 @@ async function handleApi(req, res) {
       }
     }
     const skills = await enrichSelectedSkills(selectedSkills);
-    enqueueAgentTurn({ source, threadId, body: bodyText, skills });
+    const agentConfig = normalizeAgentTurnConfig(body.agentConfig);
+    enqueueAgentTurn({ source, threadId, body: bodyText, skills, agentConfig });
     sendJson(res, 202, getDocument());
     return true;
   }
@@ -2990,7 +3011,7 @@ async function processAgentQueueTurn() {
   if (!turn) return;
 
   try {
-    const runtimeSelection = await resolveAgentRuntimeSelection(getDocument().agentSession);
+    const runtimeSelection = await resolveAgentRuntimeSelection(getDocument().agentSession, turn.agentConfig);
       updateSession(
         {
           status: "running",
@@ -3173,7 +3194,11 @@ function inferTurnIntent(turn) {
   if (asksForDocumentProposal(turn, proposalModeDefault)) {
     return turn.source === "thread" ? "thread_document_proposal" : "document_proposal";
   }
-  if (turn.source === "thread") return "anchored_thread";
+  if (turn.source === "thread") {
+    const review = normalizeReview(getDocument().review);
+    const activeThread = turn.threadId ? review.threads.find((thread) => thread.id === turn.threadId) : null;
+    return activeThread?.anchor?.kind === "chat-message-range" ? "chat_message_thread" : "anchored_thread";
+  }
   return "chat";
 }
 
@@ -3187,7 +3212,8 @@ function buildResponsePolicy(turn) {
     allowDocumentProposals,
     maxDocumentProposals: allowDocumentProposals ? 1 : 0,
     skillProposalMode: isSkillPass ? "agent_decides_from_skill_instructions" : "not_applicable",
-    maxReplyWords: intent === "skill_pass" ? 220 : intent === "thread_document_proposal" ? 120 : 180
+    maxReplyWords:
+      intent === "skill_pass" ? 220 : intent === "thread_document_proposal" ? 120 : intent === "chat_message_thread" ? 140 : 180
   };
 }
 
@@ -3431,8 +3457,11 @@ async function buildLocalAgentMessages(turn, runtimeSelection, { minimal = false
     turn.source === "thread"
       ? "- This is an anchored thread turn. Put your answer in threadReplies with the provided threadId."
       : "- This is a chat turn. Put your answer in chatReply.",
+    contextPacket.activeThread?.anchor?.kind === "chat-message-range"
+      ? "- This thread is anchored to highlighted text in an earlier chat response. Answer the focused question in threadReplies and do not return Markdown suggestions."
+      : "",
     threadExample
-  ].join("\n");
+  ].filter(Boolean).join("\n");
 
   const user = [
     "Output shape:",
@@ -3575,6 +3604,7 @@ ${skillRules.map((rule) => `\n${rule}`).join("")}
 - For transformational skill passes, return a documentProposals entry immediately with the full revised Markdown in replacementMarkdown. Do not ask for confirmation first when the skill itself is an instruction to rewrite, transform, humanize, adapt voice, copyedit, polish, or otherwise change the text.
 - For advisory/review/analyze skill passes, return concise chatReply findings and ask before preparing a document-level diff unless the human explicitly asked for a diff/proposal.
 - For anchored thread comments where responsePolicy.allowDocumentProposals is false, reply in the thread and include a suggested replacement when useful.
+- If activeThread.anchor.kind is "chat-message-range", the thread is about highlighted text in an earlier chat response. Answer that focused question in threadReplies, use the highlighted chat text and thread history as the immediate context, and do not return suggestions for the Markdown document.
 - For anchored thread comments where responsePolicy.allowDocumentProposals is true, return documentProposals instead of only suggestions. The proposal may be focused on the selected sentence, paragraph, or section implied by the thread.
 - Suggestions must preserve the author's voice and should replace only the selected text unless the user asks for broader structure.
 - For chat turns, propose broader document edits only when responsePolicy.allowDocumentProposals is true.
@@ -4041,7 +4071,7 @@ function applyAgentOutput(turn, output) {
       );
       const fallbackForThread =
         turn.source === "thread" && turn.threadId === thread.id && repliesForThread.length === 0 && fallbackReply ? [fallbackReply] : [];
-      const suggestionForThread = suggestions.filter(
+      const suggestionForThread = thread.anchor.kind === "chat-message-range" ? [] : suggestions.filter(
         (suggestion) =>
           suggestion.replacement &&
           (suggestion.threadId === thread.id || (turn.source === "thread" && turn.threadId === thread.id && !suggestion.threadId))

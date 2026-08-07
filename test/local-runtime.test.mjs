@@ -405,6 +405,91 @@ test("local runtime passes explicit model ids through to chat completions", asyn
   }
 });
 
+test("conversation overrides select a model while chat threads retain document and tone context", async () => {
+  const fake = await createFakeLocalInferenceServer({
+    completionContent: JSON.stringify({ threadReplies: [{ body: "ECC means elliptic-curve cryptography." }] })
+  });
+  const server = await startServer({
+    env: {
+      SKRIBE_AGENT_RUNTIME: "local",
+      SKRIBE_LOCAL_BASE_URL: fake.baseUrl
+    }
+  });
+
+  try {
+    const settings = await jsonRequest(server.baseUrl, "/api/settings");
+    await jsonRequest(server.baseUrl, "/api/settings", {
+      method: "PUT",
+      body: JSON.stringify({
+        settings: {
+          ...settings.payload.settings,
+          agentRuntime: "local",
+          agentModel: "test-model",
+          toneOfVoice: "Explain technical history in a warm, concise founder voice."
+        }
+      })
+    });
+
+    const doc = await jsonRequest(server.baseUrl, "/api/document");
+    const messageId = "chat-ecc-history";
+    const threadId = "thread-ecc-definition";
+    doc.payload.markdown = "# A history of cryptocurrency\n\nThe document-context-marker must remain visible to the agent.";
+    doc.payload.review.chat = [
+      { id: messageId, author: "agent", body: "ECC helped make compact public keys practical.", createdAt: new Date().toISOString() }
+    ];
+    doc.payload.review.chatAgentConfig = { model: "test-model", effort: "auto" };
+    doc.payload.review.threads = [
+      {
+        id: threadId,
+        status: "open",
+        anchor: {
+          kind: "chat-message-range",
+          messageId,
+          messageAuthor: "agent",
+          exact: "ECC",
+          prefix: "",
+          suffix: " helped make compact public keys practical.",
+          start: 0,
+          end: 3
+        },
+        messages: [{ id: "m1", author: "human", body: "Define this.", createdAt: new Date().toISOString() }],
+        suggestions: [],
+        agentConfig: { model: "alt-model", effort: "auto" },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      }
+    ];
+    await jsonRequest(server.baseUrl, "/api/document", {
+      method: "PUT",
+      body: JSON.stringify({ markdown: doc.payload.markdown, review: doc.payload.review })
+    });
+
+    await jsonRequest(server.baseUrl, "/api/agent/message", {
+      method: "POST",
+      body: JSON.stringify({
+        source: "thread",
+        threadId,
+        body: "Define this for the blog.",
+        agentConfig: { model: "alt-model", effort: "auto" }
+      })
+    });
+
+    const document = await waitForAgentIdle(server.baseUrl);
+    const prompt = fake.state.requests.at(-1)?.messages?.map((message) => message.content).join("\n\n") ?? "";
+    assert.equal(fake.state.requests.at(-1)?.model, "alt-model");
+    assert.match(prompt, /document-context-marker/);
+    assert.match(prompt, /warm, concise founder voice/);
+    assert.match(prompt, /chat-message-range/);
+    assert.match(prompt, /do not return Markdown suggestions/i);
+    assert.equal(document.review.chatAgentConfig.model, "test-model");
+    assert.equal(document.review.threads[0].agentConfig.model, "alt-model");
+    assert.ok(document.review.threads[0].messages.some((message) => /elliptic-curve/.test(message.body)));
+  } finally {
+    await server.stop();
+    await fake.close();
+  }
+});
+
 test("local runtime inlines selected skill instructions into the prompt", async () => {
   const skillRoot = await mkdtemp(join(tmpdir(), "skribe-skill-root-"));
   const skillDir = join(skillRoot, "inline-skill");
