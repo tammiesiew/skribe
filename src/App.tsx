@@ -4825,6 +4825,7 @@ function Topbar() {
             {documentSourceLabel(documentState.fileInfo)}
           </span>
         </div>
+        <BrandCrayonAccent />
       </div>
 
       <div className="topbar-actions">
@@ -4886,6 +4887,28 @@ function Topbar() {
         />
       </div>
     </header>
+  );
+}
+
+function BrandCrayonAccent() {
+  return (
+    <svg className="brand-crayon-accent" viewBox="0 0 92 38" aria-hidden="true">
+      <path className="crayon-line crayon-line-clay" d="M4 27c13-9 23-10 34-3 11 6 21 5 33-5 6-5 11-6 17-5" />
+      <path className="crayon-line crayon-line-clay crayon-line-ghost" d="M4 29c14-8 24-8 34-2 11 6 22 4 34-6 6-4 10-5 16-4" />
+      <path className="crayon-line crayon-line-ochre" d="M55 11c1-6 6-9 11-7 5 1 8 6 6 11-1 5-7 8-12 6-5-2-7-6-5-10Z" />
+      <path className="crayon-line crayon-line-ochre crayon-line-ghost" d="M57 11c1-4 4-7 8-6 4 0 7 4 6 8-1 4-5 7-9 6-4-1-6-4-5-8Z" />
+    </svg>
+  );
+}
+
+function RailCrayonAccent() {
+  return (
+    <svg className="rail-crayon-accent" viewBox="0 0 150 86" aria-hidden="true">
+      <path className="crayon-line crayon-line-clay" d="M17 72c12-22 27-37 47-47 18-10 39-11 66-3" />
+      <path className="crayon-line crayon-line-clay crayon-line-ghost" d="M20 74c11-22 26-36 46-47 19-10 40-10 65-2" />
+      <path className="crayon-line crayon-line-ochre" d="M51 39c-12-5-22-3-29 7 12 4 22 2 29-7Zm31-14c-5-11-3-20 5-27 5 10 3 19-5 27Zm16 4c8-7 17-8 27-2-8 8-17 9-27 2Z" />
+      <path className="crayon-line crayon-line-clay" d="M116 57c7-8 18-8 23 0 5 8 1 17-8 20-8 3-17-1-18-9-1-4 0-8 3-11Z" />
+    </svg>
   );
 }
 
@@ -5153,6 +5176,7 @@ function LeftRail() {
             onRestore={restoreRevision}
           />
         </div>
+        <RailCrayonAccent />
       </div>
     </aside>
   );

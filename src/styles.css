@@ -1,31 +1,31 @@
-/* Skribe — MotherDuck-flavored redesign
-   Playful blueprint on paper bag: warm Canvas Oat ground, Paper White surfaces,
-   crisp Ink hairlines, Aeonik Mono (Space Mono) chrome, Inter prose,
-   Sky Blue for interaction only, a single hard offset shadow for press feedback. */
+/* Skribe — warm studio desk
+   Clay-paper surfaces, cocoa ink, terracotta actions, restrained paper grain,
+   and a few imperfect hand-drawn accents. The palette stays warm in both light
+   and dark themes so long writing sessions never turn into a blue-white glow. */
 
 :root {
   color-scheme: light;
 
-  /* MotherDuck palette */
-  --canvas-oat: #f4efea;
-  --paper-white: #ffffff;
-  --smoke-gray: #f8f8f7;
-  --ink: #383838;
-  --coal: #000000;
-  --slate: #818181;
-  --sky-blue: #6fc2ff;
-  --mellow-yellow: #ffde00;
-  --frost-blue: #ebf9ff;
+  /* Clay-paper palette. Variable names remain stable for old components. */
+  --canvas-oat: #ded0bb;
+  --paper-white: #f4eadb;
+  --smoke-gray: #e9dac5;
+  --ink: #3f2e26;
+  --coal: #241711;
+  --slate: #725d50;
+  --sky-blue: #b15132;
+  --mellow-yellow: #d9a15f;
+  --frost-blue: #efd2bd;
 
   /* decorative accents — borders/strokes only, never text or large fills */
-  --coral-red: #f38e84;
-  --sunset-orange: #f5b161;
-  --aqua-teal: #38c1b0;
-  --cerulean-blue: #54b4de;
-  --indigo-violet: #b291de;
-  --grape-purple: #7597ee;
-  --lime-green: #b3c419;
-  --golden-rod: #e1c427;
+  --coral-red: #b94f36;
+  --sunset-orange: #c87945;
+  --aqua-teal: #77816b;
+  --cerulean-blue: #8c3f2b;
+  --indigo-violet: #8a675d;
+  --grape-purple: #795c55;
+  --lime-green: #7e8665;
+  --golden-rod: #b8864d;
 
   /* semantic mapping */
   --bg: var(--canvas-oat);
@@ -35,16 +35,16 @@
   --text: var(--ink);
   --text-strong: var(--coal);
   --muted: var(--slate);
-  --faint: #a6a6a4;
-  --line: #e2dcd3; /* warm oat hairline */
-  --line-ink: var(--ink); /* blueprint hairline */
+  --faint: #a08a79;
+  --line: #c9b69c;
+  --line-ink: #7e604d;
   --accent: var(--sky-blue);
-  --accent-ink: var(--coal);
-  --danger: #d8584c;
+  --accent-ink: #fff4e5;
+  --danger: #a93f31;
 
-  --hard-shadow: -6px 6px 0 0 var(--ink);
-  --radius: 2px; /* controls */
-  --radius-card: 0px; /* cards/panels */
+  --hard-shadow: 0 12px 28px -20px rgb(64 35 22 / 58%);
+  --radius: 8px 7px 9px 6px;
+  --radius-card: 14px 11px 15px 10px;
 
   --font-mono: "Space Mono", "Aeonik Mono", ui-monospace, SFMono-Regular, Menlo,
     Monaco, Consolas, monospace;
@@ -52,8 +52,8 @@
     BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
   --font-document: var(--font-sans);
-  --font-document-heading: var(--font-mono);
-  --document-heading-letter-spacing: 0.01em;
+  --font-document-heading: var(--font-serif);
+  --document-heading-letter-spacing: -0.015em;
 
   font-family: var(--font-sans);
   background: var(--bg);
@@ -164,23 +164,23 @@
 
 .app-shell[data-theme="graphite"] {
   color-scheme: dark;
-  --canvas-oat: #151816;
-  --paper-white: #20231f;
-  --smoke-gray: #282c27;
-  --ink: #e5dfd2;
-  --coal: #fbf4e8;
-  --slate: #aaa396;
-  --sky-blue: #80d4ff;
-  --mellow-yellow: #ffd84a;
-  --frost-blue: #253944;
-  --coral-red: #ff8b7e;
-  --sunset-orange: #f2b35f;
-  --aqua-teal: #5fd0bd;
-  --cerulean-blue: #79c3e6;
-  --indigo-violet: #b9a4e7;
-  --grape-purple: #95a9f2;
-  --lime-green: #c3d46a;
-  --golden-rod: #e8cf55;
+  --canvas-oat: #17110e;
+  --paper-white: #241a16;
+  --smoke-gray: #2d211b;
+  --ink: #d8c4ad;
+  --coal: #f0ddc5;
+  --slate: #a38c79;
+  --sky-blue: #cb6b45;
+  --mellow-yellow: #bd8750;
+  --frost-blue: #3a241b;
+  --coral-red: #d87962;
+  --sunset-orange: #d08a55;
+  --aqua-teal: #91977c;
+  --cerulean-blue: #dc8660;
+  --indigo-violet: #b58a78;
+  --grape-purple: #a77c6e;
+  --lime-green: #9da27d;
+  --golden-rod: #c99a5a;
   --bg: var(--canvas-oat);
   --surface: var(--paper-white);
   --surface-2: var(--smoke-gray);
@@ -188,13 +188,13 @@
   --text: var(--ink);
   --text-strong: var(--coal);
   --muted: var(--slate);
-  --faint: #777165;
-  --line: #363c35;
-  --line-ink: #d6cfbf;
+  --faint: #796657;
+  --line: #46342b;
+  --line-ink: #765442;
   --accent: var(--sky-blue);
-  --accent-ink: #101412;
-  --danger: #ff8b7e;
-  --hard-shadow: -6px 6px 0 0 #030504;
+  --accent-ink: #1c120e;
+  --danger: #df806d;
+  --hard-shadow: 0 16px 34px -22px rgb(0 0 0 / 82%);
 }
 
 .app-shell[data-document-font="sans"] {
@@ -904,7 +904,7 @@ button {
 
 .ghost-button.is-active {
   border-color: var(--coral-red);
-  background: color-mix(in srgb, var(--coral-red) 14%, white);
+  background: color-mix(in srgb, var(--coral-red) 14%, var(--paper-white));
   color: var(--danger);
 }
 
@@ -2470,7 +2470,7 @@ select:focus,
 
 .message-bubble.is-error {
   border-color: var(--coral-red);
-  background: color-mix(in srgb, var(--coral-red) 10%, white);
+  background: color-mix(in srgb, var(--coral-red) 10%, var(--paper-white));
 }
 
 .message-bubble.is-typing {
@@ -2551,7 +2551,7 @@ select:focus,
 
 .suggestion-card.is-accepted {
   border-color: var(--aqua-teal);
-  background: color-mix(in srgb, var(--aqua-teal) 12%, white);
+  background: color-mix(in srgb, var(--aqua-teal) 12%, var(--paper-white));
 }
 
 .suggestion-card.is-rejected {
@@ -2655,12 +2655,12 @@ select:focus,
 
 .inline-proposal-change.is-accepted {
   border-color: var(--aqua-teal);
-  background: color-mix(in srgb, var(--aqua-teal) 10%, white);
+  background: color-mix(in srgb, var(--aqua-teal) 10%, var(--paper-white));
 }
 
 .inline-proposal-change.is-rejected {
   border-color: var(--coral-red);
-  background: color-mix(in srgb, var(--coral-red) 10%, white);
+  background: color-mix(in srgb, var(--coral-red) 10%, var(--paper-white));
 }
 
 .inline-proposal-change-header {
@@ -2692,11 +2692,11 @@ select:focus,
 }
 
 .proposal-change-preview.is-inline.is-split > div:first-child {
-  background: color-mix(in srgb, var(--coral-red) 8%, white);
+  background: color-mix(in srgb, var(--coral-red) 8%, var(--paper-white));
 }
 
 .proposal-change-preview.is-inline.is-split > div:last-child {
-  background: color-mix(in srgb, var(--aqua-teal) 10%, white);
+  background: color-mix(in srgb, var(--aqua-teal) 10%, var(--paper-white));
 }
 
 .proposal-change-preview p {
@@ -2768,11 +2768,11 @@ select:focus,
 }
 
 .proposal-unified-line.is-delete {
-  background: color-mix(in srgb, var(--coral-red) 10%, white);
+  background: color-mix(in srgb, var(--coral-red) 10%, var(--paper-white));
 }
 
 .proposal-unified-line.is-add {
-  background: color-mix(in srgb, var(--aqua-teal) 12%, white);
+  background: color-mix(in srgb, var(--aqua-teal) 12%, var(--paper-white));
 }
 
 .proposal-unified-line.is-context {
@@ -2838,12 +2838,12 @@ select:focus,
 
 .proposal-change-block.is-accepted {
   border-color: var(--aqua-teal);
-  background: color-mix(in srgb, var(--aqua-teal) 10%, white);
+  background: color-mix(in srgb, var(--aqua-teal) 10%, var(--paper-white));
 }
 
 .proposal-change-block.is-rejected {
   border-color: var(--coral-red);
-  background: color-mix(in srgb, var(--coral-red) 10%, white);
+  background: color-mix(in srgb, var(--coral-red) 10%, var(--paper-white));
 }
 
 .change-block-header {
@@ -4391,6 +4391,379 @@ select:focus,
 @media (prefers-reduced-motion: reduce) {
   .primary-button:hover,
   .icon-button:hover,
+  .thread-card.is-active {
+    transform: none;
+  }
+}
+
+/* ---------- Clay studio visual language ---------- */
+
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--paper-white) 22%, transparent), transparent 26%),
+    radial-gradient(circle at 83% 88%, color-mix(in srgb, var(--sunset-orange) 7%, transparent), transparent 31%),
+    var(--canvas-oat);
+}
+
+/* Fine paper grain: deliberately faint so prose stays crisp. */
+.app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");
+}
+
+.app-shell[data-theme="graphite"]::before {
+  opacity: 0.025;
+  mix-blend-mode: screen;
+}
+
+.topbar,
+.canvas-toolbar,
+.panel-tabs,
+.expanded-chat-header,
+.status-bar {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--paper-white) 94%, var(--canvas-oat));
+}
+
+.topbar {
+  box-shadow: 0 8px 30px -28px color-mix(in srgb, var(--ink) 75%, transparent);
+}
+
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  border: 1px solid color-mix(in srgb, var(--line-ink) 58%, transparent);
+  border-radius: 13px 9px 12px 8px;
+  background: color-mix(in srgb, var(--sunset-orange) 14%, var(--paper-white));
+  transform: rotate(-1.5deg);
+}
+
+.brand-mark img {
+  filter: sepia(0.25) saturate(0.78) hue-rotate(326deg) contrast(0.94);
+}
+
+.brand strong {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  text-transform: none;
+}
+
+.brand-crayon-accent {
+  width: 92px;
+  height: 38px;
+  margin-left: 8px;
+  overflow: visible;
+  color: var(--coral-red);
+  opacity: 0.82;
+  transform: rotate(-2deg);
+  pointer-events: none;
+}
+
+.crayon-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.crayon-line-clay {
+  color: var(--coral-red);
+}
+
+.crayon-line-ochre {
+  color: var(--golden-rod);
+  stroke-width: 2;
+}
+
+.crayon-line-ghost {
+  opacity: 0.28;
+  stroke-dasharray: 1 3;
+}
+
+.left-rail,
+.right-panel,
+.center-pane,
+.expanded-chat-pane,
+.panel-body {
+  background: color-mix(in srgb, var(--canvas-oat) 96%, var(--paper-white));
+}
+
+.left-rail,
+.right-panel {
+  border-color: var(--line);
+}
+
+.rail-content {
+  min-height: calc(100% - 46px);
+  display: flex;
+  flex-direction: column;
+}
+
+.rail-crayon-accent {
+  width: min(150px, 86%);
+  height: auto;
+  margin: auto auto 6px;
+  padding-top: 32px;
+  opacity: 0.38;
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+
+.markdown-canvas {
+  background:
+    radial-gradient(ellipse at 50% 5%, color-mix(in srgb, var(--paper-white) 34%, transparent), transparent 52%),
+    color-mix(in srgb, var(--canvas-oat) 92%, var(--paper-white));
+}
+
+.markdown-canvas h1,
+.editable-heading.level-1 {
+  font-weight: 600;
+  line-height: 1.12;
+}
+
+.markdown-canvas h2,
+.editable-heading.level-2,
+.markdown-canvas h3,
+.editable-heading.level-3 {
+  font-weight: 600;
+}
+
+.markdown-canvas blockquote,
+.editable-quote {
+  border-left-color: var(--coral-red);
+}
+
+.editable-text a {
+  color: var(--cerulean-blue);
+  text-decoration-color: color-mix(in srgb, var(--cerulean-blue) 64%, transparent);
+}
+
+.metric-row div,
+.new-thread-box,
+.thread-detail,
+.composer,
+.suggestion-card,
+.thread-card,
+.message-bubble,
+.document-proposal-card,
+.memory-card,
+.proposal-change-block,
+.proposal-diff-shell,
+.settings-card,
+.tone-setup-card {
+  border-color: var(--line);
+  box-shadow: 0 14px 30px -28px color-mix(in srgb, var(--ink) 62%, transparent);
+}
+
+.metric-row div:nth-child(odd),
+.message-bubble:nth-child(odd),
+.thread-card:nth-child(odd) {
+  border-radius: 15px 10px 14px 9px;
+}
+
+.metric-row div:nth-child(even),
+.message-bubble:nth-child(even),
+.thread-card:nth-child(even) {
+  border-radius: 10px 15px 9px 14px;
+}
+
+.message-bubble.is-agent {
+  border-color: color-mix(in srgb, var(--coral-red) 58%, var(--line));
+  background: color-mix(in srgb, var(--frost-blue) 58%, var(--paper-white));
+}
+
+.message-bubble.is-human {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--paper-white) 92%, var(--canvas-oat));
+}
+
+.memory-card::before {
+  top: -2px;
+  left: 18px;
+  width: 46px;
+  height: 6px;
+  border-radius: 60% 40% 55% 45%;
+  background: var(--coral-red);
+  transform: rotate(-1.5deg);
+}
+
+.panel-tabs button.active {
+  border-color: color-mix(in srgb, var(--coral-red) 72%, var(--line));
+  background: color-mix(in srgb, var(--frost-blue) 60%, var(--paper-white));
+  color: var(--text-strong);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--coral-red) 78%, transparent);
+}
+
+.primary-button,
+.panel-tabs button,
+.icon-button,
+.secondary-button,
+.ghost-button,
+.save-pill,
+.agent-config-button,
+.language-select-shell,
+.rail-collapse-button,
+.right-collapse-button,
+.chat-clear-button {
+  border-color: var(--line-ink);
+}
+
+.primary-button {
+  border-color: color-mix(in srgb, var(--accent) 78%, var(--ink));
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.primary-button:hover:not(:disabled),
+.icon-button:hover,
+.language-select-shell:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 9px 18px -14px color-mix(in srgb, var(--ink) 76%, transparent);
+}
+
+.primary-button:active,
+.icon-button:active,
+.language-select-shell:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.secondary-button:hover,
+.ghost-button:hover,
+.icon-button:hover,
+.rail-collapse-button:hover,
+.right-collapse-button:hover,
+.outline-item:hover {
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
+  background: color-mix(in srgb, var(--frost-blue) 54%, var(--paper-white));
+}
+
+.thread-card.is-active {
+  border-color: color-mix(in srgb, var(--coral-red) 72%, var(--line));
+  background: color-mix(in srgb, var(--frost-blue) 58%, var(--paper-white));
+  box-shadow: 0 12px 24px -20px color-mix(in srgb, var(--ink) 70%, transparent);
+  transform: translateX(2px) rotate(-0.15deg);
+}
+
+.thread-index,
+.memory-card-header strong,
+.chat-thread-tabs strong {
+  border-color: color-mix(in srgb, var(--golden-rod) 76%, var(--line-ink));
+  background: color-mix(in srgb, var(--mellow-yellow) 74%, var(--paper-white));
+  color: var(--coal);
+}
+
+.anchor-highlight,
+.chat-thread-anchor {
+  background: color-mix(in srgb, var(--mellow-yellow) 30%, transparent);
+  box-shadow: inset 0 -0.46em 0 color-mix(in srgb, var(--mellow-yellow) 52%, transparent);
+}
+
+.anchor-highlight.is-active,
+.chat-thread-anchor.is-active {
+  outline-color: var(--coral-red);
+}
+
+.chat-selection-ready,
+.skill-chip,
+.message-skill-row span {
+  color: var(--text) !important;
+}
+
+.status-dot.is-running {
+  background: var(--accent);
+}
+
+.expanded-chat-header strong {
+  position: relative;
+}
+
+.expanded-chat-header strong::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: 10%;
+  bottom: -5px;
+  height: 4px;
+  border-top: 2px solid color-mix(in srgb, var(--coral-red) 72%, transparent);
+  border-radius: 50%;
+  transform: rotate(-1deg);
+}
+
+textarea,
+select,
+.skill-search input,
+.settings-field input {
+  border-color: var(--line-ink);
+  background: color-mix(in srgb, var(--paper-white) 78%, var(--smoke-gray));
+}
+
+textarea:focus,
+select:focus,
+.settings-field input:focus,
+.skill-search input:focus,
+.link-popover input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--mellow-yellow) 62%, transparent);
+  color: var(--text-strong);
+}
+
+.app-shell[data-theme="graphite"] .brand-mark img {
+  filter: sepia(0.42) saturate(0.7) hue-rotate(326deg) brightness(0.76) contrast(1.04);
+}
+
+.app-shell[data-theme="graphite"] .topbar,
+.app-shell[data-theme="graphite"] .canvas-toolbar,
+.app-shell[data-theme="graphite"] .panel-tabs,
+.app-shell[data-theme="graphite"] .expanded-chat-header,
+.app-shell[data-theme="graphite"] .status-bar {
+  background: color-mix(in srgb, var(--paper-white) 92%, var(--canvas-oat));
+}
+
+.app-shell[data-theme="graphite"] .markdown-canvas {
+  background:
+    radial-gradient(ellipse at 50% 4%, color-mix(in srgb, var(--coral-red) 5%, transparent), transparent 50%),
+    var(--canvas-oat);
+}
+
+.app-shell[data-theme="graphite"] .message-bubble.is-agent,
+.app-shell[data-theme="graphite"] .thread-card.is-active,
+.app-shell[data-theme="graphite"] .panel-tabs button.active {
+  background: color-mix(in srgb, var(--frost-blue) 66%, var(--paper-white));
+}
+
+@media (max-width: 1120px) {
+  .brand-crayon-accent {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .rail-crayon-accent {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark,
+  .brand-crayon-accent,
+  .rail-crayon-accent,
   .thread-card.is-active {
     transform: none;
   }

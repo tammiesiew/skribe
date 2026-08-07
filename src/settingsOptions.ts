@@ -14,18 +14,18 @@ export const editorLanguageOptions: Array<{ value: EditorLanguage; label: string
 ];
 
 export const documentFontOptions: Array<{ value: DocumentFont; label: string; description: string }> = [
-  { value: "default", label: "Skribe default", description: "Mono headings, clean sans body." },
+  { value: "default", label: "Skribe default", description: "Editorial serif headings, clean sans body." },
   { value: "sans", label: "Clean sans", description: "Sans throughout the document." },
   { value: "serif", label: "Editorial serif", description: "Warmer long-form reading." },
   { value: "mono", label: "Mono draft", description: "Technical, precise drafting." }
 ];
 
 export const appThemeOptions: Array<{ value: AppTheme; label: string; description: string }> = [
-  { value: "default", label: "Skribe", description: "Oat paper, yellow mark, blue actions." },
+  { value: "default", label: "Clay studio", description: "Warm paper, cocoa ink, terracotta marks." },
   { value: "newsprint", label: "Newsprint", description: "Quiet editorial monochrome with red notes." },
   { value: "sage", label: "Sage", description: "Soft green workspace with mint actions." },
   { value: "coral", label: "Coral", description: "Warm paper, coral accents, blue links." },
-  { value: "graphite", label: "Graphite", description: "Dark desk, bright controls." }
+  { value: "graphite", label: "Ember night", description: "Low-glare charcoal, clay paper, ember actions." }
 ];
 
 export const diffViewModeOptions: Array<{ value: DiffViewMode; label: string; description: string }> = [

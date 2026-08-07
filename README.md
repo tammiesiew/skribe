@@ -31,6 +31,7 @@ Skribe is built around the document:
 - **Per-document context memory** so previous comments, decisions, accepted changes, and revision requests stay available to the agent.
 - **Local-only storage** for the Markdown file, review state, settings, revisions, and sidecars.
 - **Local image assets** from inserted, pasted, or dropped images, stored beside the active Markdown document and referenced with normal Markdown image syntax.
+- **Warm, low-glare themes** with a clay-paper daytime palette and an Ember night mode designed for long sessions without cold blue-white surfaces.
 - **Provider-agnostic agent runtime** with support for Codex CLI, Claude Code, local OpenAI-compatible inference, or automatic runtime selection using your existing CLI authentication, local models, or provider plan.
 
 ## Threads vs Chat
@@ -120,7 +121,7 @@ Review proposed document changes inline, then accept, decline, rewrite, or comme
 
 ### Settings
 
-Persist writing preferences, theme, document font, agent runtime, model, effort, local inference endpoint settings, default skills, diff view, and workspace defaults.
+Persist writing preferences, document font, agent runtime, model, effort, local inference endpoint settings, default skills, diff view, and workspace defaults. Choose **Clay studio** for warm paper or **Ember night** for a low-glare charcoal-and-terracotta workspace.
 
 ![Skribe settings](docs/screenshots/settings.png)
 
