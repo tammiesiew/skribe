@@ -376,10 +376,6 @@ function handleCanvasDragOver(event: React.DragEvent<HTMLElement>) {
   event.dataTransfer.dropEffect = "copy";
 }
 
-function keepSelection(event: React.MouseEvent<HTMLButtonElement>) {
-  event.preventDefault();
-}
-
 function currentBlockIdFromSelection() {
   const selection = window.getSelection();
   const node = selection?.focusNode ?? selection?.anchorNode;
@@ -5693,10 +5689,7 @@ function RightPanel() {
 
 function SkribeOverlays() {
   const {
-    activeBlockId,
     agentSkills,
-    appSettings,
-    floatingToolbar,
     isFlowMode,
     isSettingsOpen,
     linkDraft,
@@ -5711,14 +5704,11 @@ function SkribeOverlays() {
     settingsDraft,
     settingsSaveState,
     toneSetupInvocation,
-    applyInlineCode,
-    applyInlineCommand,
     applyLink,
     cancelSettingsDialog,
     continueFirstRunAgentSetup,
     copyActiveSelectionToClipboard,
     cutActiveSelectionToClipboard,
-    openLinkPopover,
     pasteClipboardFromMenu,
     saveSettingsDraft,
     saveToneOfVoiceSetup,
@@ -5728,34 +5718,14 @@ function SkribeOverlays() {
     setToneSetupInvocation,
     skipFirstRunAgentSetup,
     skipToneOfVoiceSetup,
-    startCommentFromSelection,
     toneSettingsBase,
-    updateActiveBlockShape,
-    updateSettingsDraft,
-    imageInputRef
+    updateSettingsDraft
   } = useSkribeControllerContext();
 
   if (isFlowMode) return null;
 
   return (
     <>
-      {floatingToolbar ? (
-        <FloatingFormatToolbar
-          position={floatingToolbar}
-          activeBlockId={activeBlockId}
-          onParagraph={() => updateActiveBlockShape({ type: "paragraph", level: undefined })}
-          onHeading={(level) => updateActiveBlockShape({ type: "heading", level })}
-          onCodeBlock={() => updateActiveBlockShape({ type: "code", level: undefined, marker: undefined })}
-          onBold={() => applyInlineCommand("bold")}
-          onItalic={() => applyInlineCommand("italic")}
-          onStrikethrough={() => applyInlineCommand("strikeThrough")}
-          onInlineCode={applyInlineCode}
-          onLink={openLinkPopover}
-          onImage={() => imageInputRef.current?.click()}
-          onComment={startCommentFromSelection}
-        />
-      ) : null}
-
       {linkPopover ? (
         <LinkPopover
           position={linkPopover}
@@ -6264,82 +6234,6 @@ interface MarkdownCanvasProps {
   onProposalChangeDecision: (proposalId: string, changeKey: string, decision: ProposalChangeDecision) => void;
   onRequestProposalRevision: (proposalId: string, change: ProposalChangeBlock, instruction: string) => void;
   onTableImageExported: (status: "success" | "error") => void;
-}
-
-function FloatingFormatToolbar({
-  position,
-  activeBlockId,
-  onParagraph,
-  onHeading,
-  onCodeBlock,
-  onBold,
-  onItalic,
-  onStrikethrough,
-  onInlineCode,
-  onLink,
-  onImage,
-  onComment
-}: {
-  position: FloatingToolbarState;
-  activeBlockId: string | null;
-  onParagraph: () => void;
-  onHeading: (level: 1 | 2 | 3) => void;
-  onCodeBlock: () => void;
-  onBold: () => void;
-  onItalic: () => void;
-  onStrikethrough: () => void;
-  onInlineCode: () => void;
-  onLink: () => void;
-  onImage: () => void;
-  onComment: () => void;
-}) {
-  return (
-    <div
-      className={`floating-format-toolbar is-${position.placement}`}
-      style={{ left: position.left, top: position.top }}
-      role="toolbar"
-      aria-label="Selection formatting toolbar"
-    >
-      <button type="button" title="Paragraph" disabled={!activeBlockId} onMouseDown={keepSelection} onClick={onParagraph}>
-        <Pilcrow size={15} />
-      </button>
-      <button type="button" title="Heading 1" disabled={!activeBlockId} onMouseDown={keepSelection} onClick={() => onHeading(1)}>
-        <Heading1 size={15} />
-      </button>
-      <button type="button" title="Heading 2" disabled={!activeBlockId} onMouseDown={keepSelection} onClick={() => onHeading(2)}>
-        <Heading2 size={15} />
-      </button>
-      <button type="button" title="Heading 3" disabled={!activeBlockId} onMouseDown={keepSelection} onClick={() => onHeading(3)}>
-        <Heading3 size={15} />
-      </button>
-      <button type="button" title="Code block" disabled={!activeBlockId} onMouseDown={keepSelection} onClick={onCodeBlock}>
-        <SquareCode size={15} />
-      </button>
-      <span className="toolbar-divider" />
-      <button type="button" title="Bold" onMouseDown={keepSelection} onClick={onBold}>
-        <Bold size={15} />
-      </button>
-      <button type="button" title="Italic" onMouseDown={keepSelection} onClick={onItalic}>
-        <Italic size={15} />
-      </button>
-      <button type="button" title="Strikethrough" onMouseDown={keepSelection} onClick={onStrikethrough}>
-        <Strikethrough size={15} />
-      </button>
-      <button type="button" title="Inline code" onMouseDown={keepSelection} onClick={onInlineCode}>
-        <Code2 size={15} />
-      </button>
-      <button type="button" title="Insert link" onMouseDown={keepSelection} onClick={onLink}>
-        <LinkIcon size={15} />
-      </button>
-      <button type="button" title="Insert image" onMouseDown={keepSelection} onClick={onImage}>
-        <ImageIcon size={15} />
-      </button>
-      <span className="toolbar-divider" />
-      <button type="button" title="Comment on selected text" onMouseDown={keepSelection} onClick={onComment}>
-        <MessageSquare size={15} />
-      </button>
-    </div>
-  );
 }
 
 function LinkPopover({

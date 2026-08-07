@@ -981,7 +981,6 @@ button {
 /* Editor-only controls must never leak over the full chat workspace when it is
    opened while a Markdown selection is still active. */
 .app-shell.chat-expanded .canvas-toolbar,
-.app-shell.chat-expanded .floating-format-toolbar,
 .app-shell.chat-expanded .selection-context-menu,
 .app-shell.chat-expanded .link-popover {
   display: none;
@@ -1371,64 +1370,6 @@ button {
   height: 22px;
   background: var(--line);
   margin: 0 4px;
-}
-
-.floating-format-toolbar {
-  position: fixed;
-  z-index: 40;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  border: 1px solid var(--ink);
-  background: var(--paper-white);
-  padding: 4px;
-  border-radius: var(--radius);
-  box-shadow: var(--hard-shadow);
-  width: max-content;
-  max-width: calc(100vw - 20px);
-}
-
-.floating-format-toolbar::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  background: var(--paper-white);
-  border-right: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
-}
-
-.floating-format-toolbar.is-above::after {
-  bottom: -6px;
-  transform: translateX(-50%) rotate(45deg);
-}
-
-.floating-format-toolbar.is-below::after {
-  top: -6px;
-  transform: translateX(-50%) rotate(225deg);
-}
-
-.floating-format-toolbar button {
-  width: 30px;
-  height: 30px;
-  display: inline-grid;
-  place-items: center;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text);
-}
-
-.floating-format-toolbar button:hover:not(:disabled) {
-  background: var(--frost-blue);
-  color: var(--text-strong);
-}
-
-.floating-format-toolbar button:disabled {
-  color: var(--faint);
-  cursor: not-allowed;
 }
 
 .link-popover {
@@ -4364,9 +4305,6 @@ select:focus,
     grid-template-columns: 1fr 1fr;
   }
 
-  .floating-format-toolbar {
-    overflow-x: auto;
-  }
 }
 
 @media (max-width: 460px) {
