@@ -1,7 +1,7 @@
 /* Skribe — warm studio desk
-   Clay-paper surfaces, cocoa ink, terracotta actions, restrained paper grain,
-   and a few imperfect hand-drawn accents. The palette stays warm in both light
-   and dark themes so long writing sessions never turn into a blue-white glow. */
+   Clay-paper surfaces, cocoa ink, terracotta actions, and restrained paper
+   grain. The palette stays warm in both light and dark themes so long writing
+   sessions never turn into a blue-white glow. */
 
 :root {
   color-scheme: light;
@@ -17,7 +17,7 @@
   --mellow-yellow: #d9a15f;
   --frost-blue: #efd2bd;
 
-  /* decorative accents — borders/strokes only, never text or large fills */
+  /* supporting accent colors */
   --coral-red: #b94f36;
   --sunset-orange: #c87945;
   --aqua-teal: #77816b;
@@ -833,6 +833,55 @@ button {
     transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
     background 140ms ease;
+}
+
+.amber-mode-toggle {
+  min-width: 86px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--line-ink);
+  border-radius: var(--radius);
+  padding: 0 10px;
+  background: var(--paper-white);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.amber-mode-toggle:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--golden-rod) 76%, var(--line-ink));
+  background: color-mix(in srgb, var(--mellow-yellow) 18%, var(--paper-white));
+  box-shadow: 0 9px 18px -14px color-mix(in srgb, var(--ink) 76%, transparent);
+}
+
+.amber-mode-toggle:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.amber-mode-toggle:focus-visible {
+  outline: 2px solid #d49a4e;
+  outline-offset: 2px;
+}
+
+.amber-mode-toggle.is-active {
+  border-color: #c4873f;
+  background: #d49a4e;
+  color: #24150d;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #d49a4e 22%, transparent);
 }
 
 .ghost-button,
@@ -4405,40 +4454,6 @@ select:focus,
   text-transform: none;
 }
 
-.brand-crayon-accent {
-  width: 92px;
-  height: 38px;
-  margin-left: 8px;
-  overflow: visible;
-  color: var(--coral-red);
-  opacity: 0.82;
-  transform: rotate(-2deg);
-  pointer-events: none;
-}
-
-.crayon-line {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.crayon-line-clay {
-  color: var(--coral-red);
-}
-
-.crayon-line-ochre {
-  color: var(--golden-rod);
-  stroke-width: 2;
-}
-
-.crayon-line-ghost {
-  opacity: 0.28;
-  stroke-dasharray: 1 3;
-}
-
 .left-rail,
 .right-panel,
 .center-pane,
@@ -4456,16 +4471,6 @@ select:focus,
   min-height: calc(100% - 46px);
   display: flex;
   flex-direction: column;
-}
-
-.rail-crayon-accent {
-  width: min(150px, 86%);
-  height: auto;
-  margin: auto auto 6px;
-  padding-top: 32px;
-  opacity: 0.38;
-  transform: rotate(-3deg);
-  pointer-events: none;
 }
 
 .markdown-canvas {
@@ -4633,22 +4638,6 @@ select:focus,
   background: var(--accent);
 }
 
-.expanded-chat-header strong {
-  position: relative;
-}
-
-.expanded-chat-header strong::after {
-  content: "";
-  position: absolute;
-  left: -2px;
-  right: 10%;
-  bottom: -5px;
-  height: 4px;
-  border-top: 2px solid color-mix(in srgb, var(--coral-red) 72%, transparent);
-  border-radius: 50%;
-  transform: rotate(-1deg);
-}
-
 textarea,
 select,
 .skill-search input,
@@ -4695,22 +4684,9 @@ select:focus,
   background: color-mix(in srgb, var(--frost-blue) 66%, var(--paper-white));
 }
 
-@media (max-width: 1120px) {
-  .brand-crayon-accent {
-    display: none;
-  }
-}
-
-@media (max-width: 760px) {
-  .rail-crayon-accent {
-    display: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .brand-mark,
-  .brand-crayon-accent,
-  .rail-crayon-accent,
+  .amber-mode-toggle,
   .thread-card.is-active {
     transform: none;
   }

@@ -25,7 +25,7 @@ export const appThemeOptions: Array<{ value: AppTheme; label: string; descriptio
   { value: "newsprint", label: "Newsprint", description: "Quiet editorial monochrome with red notes." },
   { value: "sage", label: "Sage", description: "Soft green workspace with mint actions." },
   { value: "coral", label: "Coral", description: "Warm paper, coral accents, blue links." },
-  { value: "graphite", label: "Ember night", description: "Low-glare charcoal, clay paper, ember actions." }
+  { value: "graphite", label: "Amber night", description: "Low-glare charcoal with warm amber light and no blue-white glare." }
 ];
 
 export const diffViewModeOptions: Array<{ value: DiffViewMode; label: string; description: string }> = [
