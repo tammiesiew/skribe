@@ -14,7 +14,7 @@ export const editorLanguageOptions: Array<{ value: EditorLanguage; label: string
 ];
 
 export const documentFontOptions: Array<{ value: DocumentFont; label: string; description: string }> = [
-  { value: "default", label: "Skribe default", description: "Editorial serif headings, clean sans body." },
+  { value: "default", label: "Notebook serif", description: "Editorial serif throughout the document." },
   { value: "sans", label: "Clean sans", description: "Sans throughout the document." },
   { value: "serif", label: "Editorial serif", description: "Warmer long-form reading." },
   { value: "mono", label: "Mono draft", description: "Technical, precise drafting." }
